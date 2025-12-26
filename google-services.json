@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1034087016445",
+    "project_id": "justsecurity-8e94e",
+    "storage_bucket": "justsecurity-8e94e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1034087016445:android:ec98e8e8136944f5a81b94",
+        "android_client_info": {
+          "package_name": "com.sabil.justsecurity"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1034087016445-kq3b4itceo26q2lqto04ropprv54dbs5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB0W8K3Ka7v2bkFhciSIJEJEYjL_uyUCW8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1034087016445-kq3b4itceo26q2lqto04ropprv54dbs5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

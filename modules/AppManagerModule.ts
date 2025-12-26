@@ -1,0 +1,31 @@
+// modules/AppManagerModule.ts
+import { NativeModules } from "react-native";
+const { AppManagerModule } = NativeModules;
+
+if (!AppManagerModule) {
+  throw new Error(
+    "AppManagerModule native module is not available. Ensure it is properly linked."
+  );
+}
+export interface NativeAppDetails {
+    appName: string;
+    packageName: string;
+}
+
+async function getAppDetails(packageName: string): Promise<NativeAppDetails> {
+    if (!packageName || typeof packageName !== 'string') {
+        throw new Error('packageName must be a non-empty string');
+    }
+    
+    try {
+        return await AppManagerModule.getAppDetails(packageName);
+    } catch (error) {
+        throw new Error(
+            `Failed to get app details for package "${packageName}": ${error}`
+        );
+    }}
+
+export default {
+    getAppDetails
+};
+ 
