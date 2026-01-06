@@ -307,9 +307,9 @@ const LEGITIMATE_SYSTEM_PATHS = [
 
 export function isSystemPath(path: string): boolean {
   if (!path) return false;
-  return LEGITIMATE_SYSTEM_PATHS.some(sysPath => path.includes(sysPath));
+  const normalizedPath = path.replace(/\/+/g, '/');
+  return LEGITIMATE_SYSTEM_PATHS.some(sysPath => normalizedPath.startsWith(sysPath));
 }
-
 export function isOEMSystemApp(packageName: string): boolean {
   const lower = packageName.toLowerCase();
   
@@ -373,45 +373,41 @@ function isLikelyLegitimateSystemApp(packageName: string, path: string): boolean
     }
   }
 
-  return true;
+  // Default to false - require explicit legitimacy signals
+  return false;
 }
-
 /**
  * ✅ FIXED: Improved logic flow and removed duplicate checks
  */
-export function isLegitimate(packageName: string, path?: string): boolean {
-  if (!packageName) return false;
+ export function isLegitimate(packageName: string, path?: string): boolean {
+   if (!packageName) return false;
 
-  // Check 1: Core Android (highest priority)
-  if (isCoreAndroid(packageName)) {
-    console.log(`✅ Core Android: ${packageName}`);
-    return true;
-  }
 
-  // Check 2: Verified third-party apps
-  if (isVerifiedThirdParty(packageName)) {
-    console.log(`✅ Verified Third-Party: ${packageName}`);
-    return true;
-  }
+   if (isCoreAndroid(packageName)) {
 
-  // Check 3: OEM system apps
-  if (isOEMSystemApp(packageName)) {
-    console.log(`✅ OEM System App: ${packageName}`);
-    return true;
-  }
+     return true;
+   }
 
-  // Check 4: System path analysis (only if not caught above)
-  if (path && isSystemPath(path)) {
-    const result = isLikelyLegitimateSystemApp(packageName, path);
-    if (result) {
-      console.log(`✅ Legitimate System App (path-based): ${packageName}`);
-    }
-    return result;
-  }
 
-  console.log(`❌ NOT WHITELISTED: ${packageName}`);
-  return false;
-}
+   if (isVerifiedThirdParty(packageName)) {
+
+     return true;
+   }
+
+
+   if (isOEMSystemApp(packageName)) {
+     return true;
+   }
+
+
+   if (path && isSystemPath(path)) {
+     const result = isLikelyLegitimateSystemApp(packageName, path);
+     return result;
+   }
+
+
+   return false;
+ }
 
 export function shouldScan(packageName: string, path?: string): boolean {
   const untrustedPaths = [
@@ -419,7 +415,8 @@ export function shouldScan(packageName: string, path?: string): boolean {
     '/storage/emulated/',
     '/data/local/tmp/',
     '/cache/',
-    'Download',
+    '/Download/',
+    '/Downloads/',
   ];
 
   if (path && untrustedPaths.some(p => path.includes(p))) {
@@ -495,11 +492,10 @@ function detectManufacturer(packageName: string): string {
   if (lower.startsWith('com.asus')) return 'ASUS';
   if (lower.startsWith('com.lge')) return 'LG';
   if (lower.startsWith('com.sony')) return 'Sony';
-  if (lower.includes('xiaomi') || lower.includes('wps')) return 'Xiaomi Partner';
+  if (lower.includes('xiaomi') || lower.startsWith('cn.wps')) return 'Xiaomi Partner';
   
   return 'Device manufacturer';
 }
-
 export function getLegitimacyReason(packageName: string, path?: string): string | null {
   if (isCoreAndroid(packageName)) {
     return 'Core Android system app';

@@ -1,7 +1,7 @@
 // services/AutoScanService.ts
 import * as BackgroundFetch from "expo-background-fetch";
-import * as BackgroundTaskManager from "expo-background-task";
 import * as Battery from "expo-battery";
+import * as Crypto from 'expo-crypto';
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
@@ -41,7 +41,7 @@ const MAX_HISTORY_ITEMS = 50;
 
 // Schedule intervals in seconds
 const SCHEDULE_INTERVALS = {
-  daily: 24 * 60 * 60, // 24 hour
+  daily: 24 * 60 * 60, // 24 hours
   weekly: 7 * 24 * 60 * 60, // 7 days
   monthly: 30 * 24 * 60 * 60, // 30 days
 };
@@ -86,8 +86,21 @@ TaskManager.defineTask(BACKGROUND_TASK_NAME, async () => {
       }
     }
 
-    // Perform the scan
-    await autoScanService.performBackgroundScan(settings.deepScan);
+    // Perform the scan with timeout to avoid iOS limits
+    const scanPromise = autoScanService.performBackgroundScan(settings.deepScan);
+    const timeoutPromise = new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), 25000)); // 25s timeout
+    
+    const scanResult = await Promise.race([scanPromise, timeoutPromise]);
+    
+    if (scanResult === 'timeout') {
+      console.log("[BACKGROUND_SCAN] Scan timed out due to iOS background time limits");
+      await autoScanService.sendNotification(
+        "Scan Timed Out",
+        "Background scan took too long and was aborted to comply with iOS limits.",
+        "timeout"
+      );
+      return BackgroundFetch.BackgroundFetchResult.NoData;
+    }
     
     return BackgroundFetch.BackgroundFetchResult.NewData;
   } catch (error) {
@@ -156,30 +169,31 @@ class AutoScanService {
   /* -------------------- Enable/Disable Auto-Scan -------------------- */
 
   async enableAutoScan(settings: Omit<AutoScanSettings, "enabled">): Promise<boolean> {
-    try {
-      const fullSettings: AutoScanSettings = {
-        ...settings,
-        enabled: true,
-        nextScheduledScan: this.calculateNextScanTime(settings.schedule),
-      };
+   try {
+     const fullSettings: AutoScanSettings = {
+       ...settings,
+       enabled: true,
+       nextScheduledScan: this.calculateNextScanTime(settings.schedule),
+     };
 
-      await this.saveSettings(fullSettings);
-      await this.registerBackgroundTask(settings.schedule);
+    // Register task first to ensure it succeeds before saving settings
+    await this.registerBackgroundTask(settings.schedule);
+    await this.saveSettings(fullSettings);
 
-      // Send confirmation notification
-      await this.sendNotification(
-        "Auto-Scan Enabled",
-        `Your device will be scanned ${settings.schedule}. Next scan: ${this.formatScanTime(fullSettings.nextScheduledScan!)}`,
-        "scan_enabled"
-      );
+     // Send confirmation notification
+     await this.sendNotification(
+       "Auto-Scan Enabled",
+       `Your device will be scanned ${settings.schedule}. Next scan: ${this.formatScanTime(fullSettings.nextScheduledScan!)}`,
+       "scan_enabled"
+     );
 
-      console.log("[AutoScan] Enabled with settings:", fullSettings);
-      return true;
-    } catch (error) {
-      console.error("[AutoScan] Enable error:", error);
-      return false;
-    }
-  }
+     console.log("[AutoScan] Enabled with settings:", fullSettings);
+     return true;
+   } catch (error) {
+     console.error("[AutoScan] Enable error:", error);
+     return false;
+   }
+ }
 
   async disableAutoScan(): Promise<boolean> {
     try {
@@ -215,7 +229,7 @@ class AutoScanService {
       const interval = SCHEDULE_INTERVALS[schedule];
 
       // ✅ FIXED: Use new API without deprecated parameters
-      await BackgroundTaskManager.registerTaskAsync(BACKGROUND_TASK_NAME, {
+      await BackgroundFetch.registerTaskAsync(BACKGROUND_TASK_NAME, {
         minimumInterval: interval,
         // Removed deprecated options: stopOnTerminate, startOnBoot
       });
@@ -231,8 +245,8 @@ class AutoScanService {
     try {
       const isRegistered = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_NAME);
       if (isRegistered) {
-        // ✅ FIXED: Use TaskManager.unregisterTaskAsync instead of BackgroundFetch
-        await TaskManager.unregisterTaskAsync(BACKGROUND_TASK_NAME);
+        // ✅ FIXED: Use BackgroundFetch.unregisterTaskAsync for consistency
+        await BackgroundFetch.unregisterTaskAsync(BACKGROUND_TASK_NAME);
         console.log("[AutoScan] Background task unregistered");
       }
     } catch (error) {
@@ -266,7 +280,7 @@ class AutoScanService {
 
       // Save to history
       await this.addToHistory({
-        id: Date.now().toString(),
+        id: Crypto.randomUUID(),
         timestamp: new Date().toISOString(),
         scanType: deepScan ? "full" : "quick",
         filesScanned: results.length,
@@ -324,15 +338,14 @@ class AutoScanService {
       const duration = Date.now() - startTime;
 
       await this.addToHistory({
-        id: Date.now().toString(),
+        id: `${Date.now()}-${Math.random().toString(36).substring(7)}`,
         timestamp: new Date().toISOString(),
         scanType: deepScan ? "full" : "quick",
         filesScanned: results.length,
         threatsFound,
         duration,
-        triggeredBy: "manual",
+        triggeredBy: "scheduled",
       });
-
       return results;
     } catch (error) {
       console.error("[AutoScan] Manual scan error:", error);

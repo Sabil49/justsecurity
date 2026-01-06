@@ -44,6 +44,8 @@ const MAX_VALID_SPEED = 10000; // 10 Gbps max
 const WARMUP_BYTES = 100000; // 100KB warmup
 const PARALLEL_CONNECTIONS = 4; // Optimal for most connections
 const MIN_SAMPLE_SIZE = 3; // Minimum valid samples needed
+const DOWNLOAD_FALLBACK_SPEED = 5.0; // Mbps - conservative download fallback
+const UPLOAD_FALLBACK_SPEED = 1.0; // Mbps - conservative upload fallback
 
 // Production CDN servers with high availability
 const TEST_SERVERS = {
@@ -62,6 +64,71 @@ const TEST_SERVERS = {
     'https://postman-echo.com/post',
     'https://reqres.in/api/users',
   ],
+};
+
+// Configurable upload servers (can be overridden)
+let customUploadServers: string[] | null = null;
+
+/**
+ * Set custom upload test servers (replaces defaults)
+ */
+export const setUploadServers = (servers: string[]): void => {
+  customUploadServers = [...servers];
+};
+
+/**
+ * Get upload servers (custom or default)
+ */
+const getUploadServers = (): string[] => {
+  return customUploadServers || TEST_SERVERS.upload;
+};
+
+/**
+ * Health check for upload server
+ */
+const isUploadServerHealthy = async (server: string): Promise<boolean> => {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+    const response = await fetch(server, {
+      method: 'HEAD',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    clearTimeout(timeoutId);
+    return response.ok;
+  } catch (error) {
+    console.warn(`[UPLOAD_HEALTH_CHECK] Server ${server} unhealthy:`, error);
+    return false;
+  }
+};
+
+/**
+ * Get healthy upload servers
+ */
+const getHealthyUploadServers = async (): Promise<string[]> => {
+  const servers = getUploadServers();
+  const healthy: string[] = [];
+
+  for (const server of servers) {
+    if (await isUploadServerHealthy(server)) {
+      healthy.push(server);
+    }
+  }
+
+  if (healthy.length === 0) {
+    console.warn('[UPLOAD_SERVERS] No healthy upload servers found, using defaults');
+    // Fallback to defaults if custom servers fail
+    for (const server of TEST_SERVERS.upload) {
+      if (await isUploadServerHealthy(server)) {
+        healthy.push(server);
+      }
+    }
+  }
+
+  return healthy;
 };
 
 // Progressive download sizes for accuracy
@@ -305,7 +372,9 @@ const testPing = async (
           if (fallbackPing > 0 && fallbackPing < 5000) {
             pings.push(fallbackPing);
           }
-        } catch {}
+            } catch (fallbackErr) {
+          console.warn('[PING_TEST] Fallback server also failed', fallbackErr);
+        }
       }
     }
   }
@@ -444,8 +513,8 @@ const testDownloadSpeed = async (
   }
 
   if (speeds.length < MIN_SAMPLE_SIZE) {
-    console.warn(`[DOWNLOAD_TEST] Insufficient samples (${speeds.length}), using fallback`);
-    return 5.0; // Conservative fallback
+    console.warn(`[DOWNLOAD_TEST] Insufficient samples (${speeds.length}), using fallback ${DOWNLOAD_FALLBACK_SPEED} Mbps`);
+    return DOWNLOAD_FALLBACK_SPEED;
   }
 
   // Statistical analysis: Remove outliers and calculate peak
@@ -567,6 +636,13 @@ const testUploadSpeed = async (
 
   console.log('[UPLOAD_TEST] Starting multi-stream upload test');
 
+  // Get healthy upload servers
+  const healthyServers = await getHealthyUploadServers();
+  if (healthyServers.length === 0) {
+    throw new Error('No healthy upload servers available for speed test');
+  }
+  console.log(`[UPLOAD_TEST] Using ${healthyServers.length} healthy server(s)`);
+
   // Progressive upload tests with increasing chunk sizes
   for (const chunkSize of UPLOAD_CHUNK_SIZES) {
     if (testCancelled) break;
@@ -583,7 +659,9 @@ const testUploadSpeed = async (
       const connections = Math.min(3, PARALLEL_CONNECTIONS); // Limit upload connections
       
       for (let i = 0; i < connections; i++) {
-        parallelPromises.push(uploadSingleChunk(chunkSize));
+        // Use round-robin servers for parallel connections
+        const server = healthyServers[i % healthyServers.length];
+        parallelPromises.push(uploadSingleChunk(chunkSize, server));
       }
       
       const results = await Promise.race([
@@ -630,8 +708,8 @@ const testUploadSpeed = async (
   }
 
   if (speeds.length < MIN_SAMPLE_SIZE) {
-    console.warn(`[UPLOAD_TEST] Insufficient samples (${speeds.length}), using fallback`);
-    return 3.0; // Conservative fallback
+    console.warn(`[UPLOAD_TEST] Insufficient samples (${speeds.length}), using fallback ${UPLOAD_FALLBACK_SPEED} Mbps`);
+    return UPLOAD_FALLBACK_SPEED;
   }
 
   // Statistical analysis: Use median for stability
@@ -640,8 +718,9 @@ const testUploadSpeed = async (
   
   // Average of samples close to median
   const nearMedian = speeds.filter(s => Math.abs(s - median) < median * 0.3);
-  const avgSpeed = nearMedian.reduce((a, b) => a + b, 0) / nearMedian.length;
-
+  const avgSpeed = nearMedian.length > 0
+    ? nearMedian.reduce((a, b) => a + b, 0) / nearMedian.length
+    : median; // Fall back to median if no samples pass the filter
   console.log(`[UPLOAD_TEST] Complete - Average: ${avgSpeed.toFixed(2)} Mbps from ${speeds.length} samples`);
   console.log(`[UPLOAD_TEST] Speed range: ${Math.min(...speeds).toFixed(2)} - ${Math.max(...speeds).toFixed(2)} Mbps`);
   
@@ -651,7 +730,7 @@ const testUploadSpeed = async (
 /**
  * ✅ IMPROVED: Robust single chunk upload with accurate timing
  */
-const uploadSingleChunk = (chunkSize: number): Promise<number> => {
+const uploadSingleChunk = (chunkSize: number, server: string): Promise<number> => {
   return new Promise((resolve) => {
     if (testCancelled) {
       resolve(0);
@@ -666,7 +745,7 @@ const uploadSingleChunk = (chunkSize: number): Promise<number> => {
     const data = generateTestData(chunkSize);
     const actualBytes = new Blob([data]).size; // Actual transmitted size
     
-    xhr.open('POST', TEST_SERVERS.upload[0], true);
+    xhr.open('POST', server, true);
     xhr.timeout = 8000;
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
     xhr.setRequestHeader('Content-Length', actualBytes.toString());
@@ -838,16 +917,20 @@ const calculateQuality = (
 /**
  * ✅ Cleanup XHR and tracking
  */
-const cleanupXHR = (xhr: XMLHttpRequest): void => {
-  const index = currentXHRs.indexOf(xhr);
-  if (index > -1) {
-    currentXHRs.splice(index, 1);
-  }
-  if (xhr.readyState !== XMLHttpRequest.DONE) {
-    activeDownloads = Math.max(0, activeDownloads - 1);
-    activeUploads = Math.max(0, activeUploads - 1);
-  }
-};
+
+const cleanupXHR = (xhr: XMLHttpRequest, type?: 'download' | 'upload'): void => {
+   const index = currentXHRs.indexOf(xhr);
+   if (index > -1) {
+     currentXHRs.splice(index, 1);
+   }
+   if (xhr.readyState !== XMLHttpRequest.DONE) {
+    if (type === 'download') {
+      activeDownloads = Math.max(0, activeDownloads - 1);
+    } else if (type === 'upload') {
+      activeUploads = Math.max(0, activeUploads - 1);
+    }
+   }
+ };
 
 /**
  * ✅ Cleanup all resources
@@ -978,6 +1061,7 @@ export const speedTestService = {
   formatSpeed,
   getQualityColor,
   getSpeedIcon,
+  setUploadServers,
 };
 
 export default speedTestService;

@@ -115,15 +115,20 @@ class BackgroundTaskService {
    * Call this when user disables background scanning or logs out
    */
   async unregisterBackgroundTasks(): Promise<void> {
-    try {
-      await BackgroundFetch.unregisterTaskAsync(PERIODIC_SCAN_TASK);
-      await BackgroundFetch.unregisterTaskAsync(TELEMETRY_SYNC_TASK);
-      
-      this.isInitialized = false;
-      console.log('[BACKGROUND_TASKS] All tasks unregistered');
-    } catch (error) {
-      console.error('[UNREGISTER_BACKGROUND_TASKS_ERROR]', error);
+  const results = await Promise.allSettled([
+    BackgroundFetch.unregisterTaskAsync(PERIODIC_SCAN_TASK),
+    BackgroundFetch.unregisterTaskAsync(TELEMETRY_SYNC_TASK),
+  ]);
+
+  results.forEach((result, index) => {
+    const taskName = index === 0 ? PERIODIC_SCAN_TASK : TELEMETRY_SYNC_TASK;
+    if (result.status === 'rejected') {
+      console.warn(`[BACKGROUND_TASKS] Failed to unregister ${taskName}:`, result.reason);
     }
+  });
+
+  this.isInitialized = false;
+  console.log('[BACKGROUND_TASKS] Tasks unregistration complete');
   }
 
   /**
@@ -155,35 +160,43 @@ class BackgroundTaskService {
   /**
    * Update task intervals (requires unregister + register)
    */
-  async updateTaskIntervals(
-    scanInterval?: number,
-    telemetryInterval?: number
-  ): Promise<void> {
-    try {
-      await this.unregisterBackgroundTasks();
-      
-      // Re-register with new intervals
-      if (scanInterval) {
-        await BackgroundFetch.registerTaskAsync(PERIODIC_SCAN_TASK, {
-          minimumInterval: scanInterval,
-          stopOnTerminate: false,
-          startOnBoot: true,
-        });
+ async updateTaskIntervals(
+   scanInterval?: number,
+   telemetryInterval?: number
+ ): Promise<void> {
+   try {
+    // Only unregister and re-register tasks that have new intervals
+     if (scanInterval) {
+      try {
+        await BackgroundFetch.unregisterTaskAsync(PERIODIC_SCAN_TASK);
+      } catch {
+        // Task might not be registered
       }
-      
-      if (telemetryInterval) {
-        await BackgroundFetch.registerTaskAsync(TELEMETRY_SYNC_TASK, {
-          minimumInterval: telemetryInterval,
-          stopOnTerminate: false,
-          startOnBoot: true,
-        });
+       await BackgroundFetch.registerTaskAsync(PERIODIC_SCAN_TASK, {
+         minimumInterval: scanInterval,
+         stopOnTerminate: false,
+         startOnBoot: true,
+       });
+     }
+     
+     if (telemetryInterval) {
+      try {
+        await BackgroundFetch.unregisterTaskAsync(TELEMETRY_SYNC_TASK);
+      } catch {
+        // Task might not be registered
       }
+       await BackgroundFetch.registerTaskAsync(TELEMETRY_SYNC_TASK, {
+         minimumInterval: telemetryInterval,
+         stopOnTerminate: false,
+         startOnBoot: true,
+       });
+     }
 
-      console.log('[BACKGROUND_TASKS] Intervals updated');
-    } catch (error) {
-      console.error('[UPDATE_TASK_INTERVALS_ERROR]', error);
-    }
-  }
-}
-
+     console.log('[BACKGROUND_TASKS] Intervals updated');
+   } catch (error) {
+     console.error('[UPDATE_TASK_INTERVALS_ERROR]', error);
+    throw error;
+   }
+ }
+} // Closing brace for BackgroundTaskService class
 export const backgroundTaskService = new BackgroundTaskService();

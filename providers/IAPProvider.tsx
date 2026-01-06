@@ -8,12 +8,16 @@ export function IAPProvider({ children }: { children: React.ReactNode }) {
    let isMounted = true;
 
     const init = async () => {
-     try {
-       await subscriptionService.initialize();
-     } catch (error) {
-       console.error('Failed to initialize IAP:', error);
-       // Optionally notify user or trigger error recovery
-     }
+      try {
+        const success = await subscriptionService.initialize();
+        if (!success) {
+          console.error('Failed to initialize IAP: connection not established');
+          // Optionally notify user or trigger error recovery
+        }
+      } catch (error) {
+        console.error('Failed to initialize IAP:', error);
+        // Optionally notify user or trigger error recovery
+      }
     };
 
 

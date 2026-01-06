@@ -6,6 +6,11 @@ import { useRouter } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
+interface SettingRowProps {
+  icon: string;
+  label: string;
+  onPress: () => void;
+}
 export default function AccountScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
@@ -38,8 +43,8 @@ export default function AccountScreen() {
               </View>
 
               <View style={styles.userInfo}>
-                {user?.isAnonymous === false ? (
-                  <Text style={styles.userName}>{user?.name}</Text>
+                {user && !user.isAnonymous ? (
+                  <Text style={styles.userName}>{user.name || 'User'}</Text>
                 ) : (
                   <TouchableOpacity 
                     accessibilityLabel="Sign in to your account"
@@ -48,8 +53,7 @@ export default function AccountScreen() {
                   >
                     <Text style={styles.userName}>Sign In</Text>
                   </TouchableOpacity>
-                )}
-              </View>
+                )}              </View>
               
               <TouchableOpacity 
                 accessibilityLabel="Edit Account"
@@ -71,8 +75,7 @@ export default function AccountScreen() {
                   <Text style={styles.subscriptionTier}>
                     {subscription?.tier === "premium" ? "✨ Premium" : "Free"}
                   </Text>
-                  <Text style={styles.subscriptionStatus}>{subscription?.status}</Text>
-                </View>
+<Text style={styles.subscriptionStatus}>{subscription?.status ?? 'Unknown'}</Text>                </View>
 
                 <TouchableOpacity 
                   accessibilityLabel="Manage Subscription"
@@ -120,7 +123,13 @@ export default function AccountScreen() {
   );
 }
 
-export function SettingRow({ icon, label, onPress }: any) {
+interface SettingRowProps {
+  icon: string;
+  label: string;
+  onPress: () => void;
+}
+
+export function SettingRow({ icon, label, onPress }: SettingRowProps) {
   return (
     <TouchableOpacity 
       accessibilityLabel={`Open ${label}`}
@@ -135,7 +144,6 @@ export function SettingRow({ icon, label, onPress }: any) {
     </TouchableOpacity>
   );
 }
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
   innerContainer: { flex: 1, position: 'relative' },

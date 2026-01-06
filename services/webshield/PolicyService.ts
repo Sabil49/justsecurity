@@ -48,18 +48,26 @@ export class PolicyService {
     } catch (error) {
       console.error('Failed to initialize PolicyService:', error);
       this.initPromise = null; // Allow retry on failure
-    }
-  }
+      throw error;
+    }  }
 
   static async isAllowed(url: string): Promise<boolean> {
     await this.initialize();
-    const domain = DomainParser.normalize(DomainParser.extractDomain(url).domain);
+    const domainInfo = DomainParser.extractDomain(url);
+    if (!domainInfo || !domainInfo.domain || domainInfo.domain.trim() === '') {
+      return false;
+    }
+    const domain = DomainParser.normalize(domainInfo.domain);
     return this.allowlistCache.has(domain);
   }
 
   static async isBlocked(url: string): Promise<boolean> {
     await this.initialize();
-    const domain = DomainParser.normalize(DomainParser.extractDomain(url).domain);
+    const domainInfo = DomainParser.extractDomain(url);
+    if (!domainInfo || !domainInfo.domain || domainInfo.domain.trim() === '') {
+      return false;
+    }
+    const domain = DomainParser.normalize(domainInfo.domain);
     return this.blocklistCache.has(domain);
   }
 
@@ -70,7 +78,11 @@ export class PolicyService {
 
   static async allow(url: string): Promise<void> {
     await this.initialize();
-    const domain = DomainParser.normalize(DomainParser.extractDomain(url).domain);
+    const domainInfo = DomainParser.extractDomain(url);
+    if (!domainInfo || !domainInfo.domain || domainInfo.domain.trim() === '') {
+      return;
+    }
+    const domain = DomainParser.normalize(domainInfo.domain);
     
     const item: PolicyItem = {
       domain,
@@ -87,7 +99,11 @@ export class PolicyService {
 
   static async block(url: string): Promise<void> {
     await this.initialize();
-    const domain = DomainParser.normalize(DomainParser.extractDomain(url).domain);
+    const domainInfo = DomainParser.extractDomain(url);
+    if (!domainInfo || !domainInfo.domain || domainInfo.domain.trim() === '') {
+      return;
+    }
+    const domain = DomainParser.normalize(domainInfo.domain);
     
     const item: PolicyItem = {
       domain,
@@ -116,6 +132,9 @@ export class PolicyService {
 
   static async remove(domain: string): Promise<void> {
     await this.initialize();
+    if (!domain || domain.trim() === '') {
+      return;
+    }
     const normalized = DomainParser.normalize(domain);
     
     this.allowlistCache.delete(normalized);

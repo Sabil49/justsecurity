@@ -256,12 +256,14 @@ async function performScan(
     await reportScanResults(type, startTime, results, threatsFound, totalFiles);
 
     return results;
+  } catch (error) {
+    status = "failed";
+    throw error;
   } finally {
     currentScanType = null;
     scanCancelled = false;
     release();
-  }
-}
+  }}
 
 /* -------------------- File Discovery -------------------- */
 
@@ -299,26 +301,39 @@ async function scanDirectory(
         files.push({ uri: path, path, name: entry, size: info.size ?? 0 });
       }
     }
-  } catch {}
+  } catch (error) {
+    console.warn(`Failed to scan directory ${dir}:`, error);
+  }
 }
-
 /* -------------------- Hashing -------------------- */
 
 async function hashFile(
   file: ScanFile
 ): Promise<{ file: ScanFile; hash: string }> {
-  const base64 = await FileSystem.readAsStringAsync(file.uri, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
+  const CHUNK_SIZE = 64 * 1024; // 64KB chunks to avoid loading large files into memory
+  let position = 0;
+  const hasher = CryptoJS.algo.SHA256.create();
 
-  const binary = globalThis.atob(base64);
+  while (true) {
+    try {
+      const chunk = await FileSystem.readAsStringAsync(file.uri, {
+        encoding: FileSystem.EncodingType.Base64,
+        position,
+        length: CHUNK_SIZE,
+      });
 
-  const hash = await Crypto.digestStringAsync(
-    Crypto.CryptoDigestAlgorithm.SHA256,
-    binary,
-    { encoding: Crypto.CryptoEncoding.HEX }
-  );
+      if (!chunk || chunk.length === 0) break;
 
+      const binary = globalThis.atob(chunk);
+      hasher.update(CryptoJS.enc.Latin1.parse(binary));
+      position += CHUNK_SIZE;
+    } catch (error) {
+      // If reading fails (e.g., end of file), break
+      break;
+    }
+  }
+
+  const hash = hasher.finalize().toString(CryptoJS.enc.Hex);
   return { file, hash };
 }
 

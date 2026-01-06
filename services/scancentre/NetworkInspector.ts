@@ -125,17 +125,26 @@ export class NetworkInspector {
     isConnected: boolean;
     isInternetReachable: boolean;
   }> {
-    const state = await Network.getNetworkStateAsync();
-    const ip = await Network.getIpAddressAsync();
-    
-    return {
-      type: state.type || 'unknown',
-      ip,
-      isConnected: state.isConnected || false,
-      isInternetReachable: state.isInternetReachable || false,
-    };
+    try {
+      const state = await Network.getNetworkStateAsync();
+      const ip = await Network.getIpAddressAsync();
+      
+      return {
+        type: state.type || 'unknown',
+        ip: ip || 'unknown',
+        isConnected: state.isConnected || false,
+        isInternetReachable: state.isInternetReachable || false,
+      };
+    } catch (error) {
+      console.error('Failed to get network info:', error);
+      return {
+        type: 'unknown',
+        ip: 'unknown',
+        isConnected: false,
+        isInternetReachable: false,
+      };
+    }
   }
-
   /**
    * Mock device discovery (replace with actual network scanning in native build)
    */
@@ -299,7 +308,7 @@ export class NetworkInspector {
     const count = Math.floor(Math.random() * 4);
     const ports: number[] = [];
     
-    for (let i = 0; i < count; i++) {
+    while (ports.length < count && ports.length < allPorts.length) {
       const port = allPorts[Math.floor(Math.random() * allPorts.length)];
       if (!ports.includes(port)) {
         ports.push(port);

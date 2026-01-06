@@ -140,12 +140,16 @@ export default function SecureBrowserScreen() {
     if (!VIRUSTOTAL_API_KEY) return null;
 
     setScanProgress('Checking VirusTotal database...');
-    const urlId = Buffer.from(targetUrl, 'utf8').toString('base64').replace(/=/g, '');
+    const urlId = btoa(encodeURIComponent(targetUrl)).replace(/=/g, '');
 
-    const reportController = new AbortController();
-    const reportTimer = setTimeout(() => reportController.abort(), SECURITY_CONFIG.virusTotalTimeout);
+    let reportTimer: number | undefined;
+    let submitTimer: number | undefined;
+    let analysisTimer: number | undefined;
 
     try {
+      const reportController = new AbortController();
+      reportTimer = setTimeout(() => reportController.abort(), SECURITY_CONFIG.virusTotalTimeout) as any;
+
       const reportResponse = await fetch(
         `https://www.virustotal.com/api/v3/urls/${urlId}`,
         {
@@ -154,6 +158,7 @@ export default function SecureBrowserScreen() {
         }
       );
       clearTimeout(reportTimer);
+      reportTimer = undefined;
 
       if (reportResponse.ok) {
         return reportResponse.json();
@@ -161,7 +166,7 @@ export default function SecureBrowserScreen() {
 
       setScanProgress('Submitting URL for analysis...');
       const submitController = new AbortController();
-      const submitTimer = setTimeout(() => submitController.abort(), SECURITY_CONFIG.virusTotalTimeout);
+      submitTimer = setTimeout(() => submitController.abort(), SECURITY_CONFIG.virusTotalTimeout) as any;
 
       const submitResponse = await fetch(
         'https://www.virustotal.com/api/v3/urls',
@@ -176,6 +181,7 @@ export default function SecureBrowserScreen() {
         }
       );
       clearTimeout(submitTimer);
+      submitTimer = undefined;
 
       if (!submitResponse.ok) {
         throw new Error('VirusTotal submission failed');
@@ -189,7 +195,7 @@ export default function SecureBrowserScreen() {
         setScanProgress(`Analyzing (${i + 1}/5)...`);
 
         const analysisController = new AbortController();
-        const analysisTimer = setTimeout(() => analysisController.abort(), SECURITY_CONFIG.virusTotalTimeout);
+        analysisTimer = setTimeout(() => analysisController.abort(), SECURITY_CONFIG.virusTotalTimeout) as any;
 
         const analysisResponse = await fetch(
           `https://www.virustotal.com/api/v3/analyses/${analysisId}`,
@@ -199,6 +205,7 @@ export default function SecureBrowserScreen() {
           }
         );
         clearTimeout(analysisTimer);
+        analysisTimer = undefined;
 
         if (analysisResponse.ok) {
           const data = await analysisResponse.json();
@@ -210,7 +217,10 @@ export default function SecureBrowserScreen() {
 
       return null;
     } catch (error) {
-      clearTimeout(reportTimer);
+      if (reportTimer) clearTimeout(reportTimer);
+      if (submitTimer) clearTimeout(submitTimer);
+      if (analysisTimer) clearTimeout(analysisTimer);
+
       if (error instanceof Error && error.name === 'AbortError') {
         throw new Error('VirusTotal request timed out');
       }
@@ -616,10 +626,10 @@ export default function SecureBrowserScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1},
-  innerContainer: { flex: 1, position: 'relative', paddingTop: 20   },
+  container: { flex: 1 },
+  innerContainer: { flex: 1, position: 'relative', paddingTop: 20 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 },
-    backButton: { width: 44, height: 44 },
+  backButton: { width: 44, height: 44 },
   backButtonCircle: { width: 44, lineHeight: 44, borderRadius: 22, backgroundColor: '#10b981', height: 44, alignItems: 'center', justifyContent: 'center' },
   backArrow: { color: '#fff', fontSize: 30, fontWeight: '700', marginTop: -10 },
   headerTitle: { fontSize: 20, fontWeight: '800', color: '#fff', flex: 1, textAlign: 'center' },

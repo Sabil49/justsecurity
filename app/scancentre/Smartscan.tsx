@@ -41,13 +41,12 @@ export default function SmartScanScreen() {
     };
   }, []);
 
-  const handleBack = () => {
-    if (isScanning || isPaused) {
-      cancelScan();
-      router.back();
-    }
-    router.back();
-  };
+   const handleBack = () => {
+   if (isScanning || isPaused) {
+     cancelScan();
+   }
+  router.back();
+ };
   const handleCancel = () => {
     cancelScan();
     router.back();

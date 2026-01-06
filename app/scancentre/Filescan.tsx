@@ -9,15 +9,13 @@ import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
-  AppState,
-  Linking,
   PermissionsAndroid,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
@@ -78,50 +76,6 @@ export default function FileScanScreen() {
   const requestAndroidPermissions = async (): Promise<boolean> => {
     if (Platform.OS !== "android") return true;
 
-    const sdkVersion = Platform.Version as number;
-
-    if (sdkVersion >= 30) {
-      const MANAGE_ALL_PERMISSION =
-        (PermissionsAndroid.PERMISSIONS as any).MANAGE_EXTERNAL_STORAGE ||
-        "android.permission.MANAGE_EXTERNAL_STORAGE";
-
-      const hasManageAll = await PermissionsAndroid.check(MANAGE_ALL_PERMISSION);
-
-      if (!hasManageAll) {
-        return new Promise((resolve) => {
-          Alert.alert(
-            "Permission Required",
-            "Please allow 'All files access' to scan your files.",
-            [
-              {
-                text: "Open Settings",
-                onPress: async () => {
-                  try {
-                    const IntentLauncher = require("expo-intent-launcher");
-                    await IntentLauncher.startActivityAsync(
-                      IntentLauncher.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION
-                    );
-                  } catch (err) {
-                    console.warn("expo-intent-launcher not available", err);
-                    Linking.openSettings();
-                  }
-
-         const subscription = AppState.addEventListener('change', async (nextAppState) => {
-           if (nextAppState === 'active') {
-             subscription.remove();
-             const grantedNow = await PermissionsAndroid.check(MANAGE_ALL_PERMISSION);
-             resolve(grantedNow);
-           }
-         });
-                },
-              },
-              { text: "Cancel", onPress: () => resolve(false), style: "cancel" },
-            ]
-          );
-        });
-      }
-    }
-
     const granted = await PermissionsAndroid.requestMultiple([
       PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
       PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
@@ -148,17 +102,19 @@ export default function FileScanScreen() {
       }
     }
 
-    setScanStarted(true);
-
     if (isDevClient) {
       try {
         const RNFS = require("react-native-fs");
+        setScanStarted(true);
         startScan({ type: "file", targetPaths: selected, fs: RNFS } as any);
       } catch (err) {
         console.warn("react-native-fs not available", err);
         Alert.alert("Error", "react-native-fs not available. Scan cannot proceed.");
+        setScanStarted(false);
+        return;
       }
     } else {
+      setScanStarted(true);
       startScan({ type: "file", targetPaths: selected });
     }
   };

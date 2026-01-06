@@ -13,7 +13,7 @@ export interface PermissionStatus {
 }
 
 /**
- * Request media library permissions (iOS)
+ * Request media library permissions
  */
 export async function requestMediaLibraryPermissions(): Promise<boolean> {
   try {
@@ -24,7 +24,6 @@ export async function requestMediaLibraryPermissions(): Promise<boolean> {
     return false;
   }
 }
-
 /**
  * Request location permissions
  */
@@ -160,10 +159,16 @@ export async function checkAllPermissions(): Promise<PermissionStatus> {
  */
 export async function requestAllPermissions(): Promise<PermissionStatus> {
   try {
+    const [mediaLibrary, location, storage] = await Promise.allSettled([
+      requestMediaLibraryPermissions(),
+      requestLocationPermissions(),
+      requestStoragePermissions(),
+    ]);
+
     const results = {
-      mediaLibrary: await requestMediaLibraryPermissions(),
-      location: await requestLocationPermissions(),
-      storage: await requestStoragePermissions(),
+      mediaLibrary: mediaLibrary.status === 'fulfilled' && mediaLibrary.value,
+      location: location.status === 'fulfilled' && location.value,
+      storage: storage.status === 'fulfilled' && storage.value,
       camera: false,
       contacts: false,
       microphone: false,
@@ -182,7 +187,6 @@ export async function requestAllPermissions(): Promise<PermissionStatus> {
     };
   }
 }
-
 /**
  * Get human-readable permission explanation
  */

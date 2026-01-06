@@ -26,6 +26,7 @@ export interface AntiTheftCommand {
 // Internal state
 let currentSound: Audio.Sound | null = null;
 let notificationSubscription: Notifications.EventSubscription | null = null;
+let ringTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 function parseAntiTheftCommand(data: any): AntiTheftCommand {
   if (!data.commandId || typeof data.commandId !== 'string') {
@@ -220,9 +221,15 @@ async function handleLocate(command: AntiTheftCommand): Promise<void> {
 
 async function handleRing(): Promise<void> {
   try {
-    // Stop any existing sound first
+    // Stop any existing sound and timeout first
     if (currentSound) {
       await stopRinging();
+    }
+
+    // Clear any existing timeout
+    if (ringTimeoutId) {
+      clearTimeout(ringTimeoutId);
+      ringTimeoutId = null;
     }
 
     const { sound } = await Audio.Sound.createAsync(
@@ -239,12 +246,19 @@ async function handleRing(): Promise<void> {
       { cancelable: false }
     );
 
-    setTimeout(() => stopRinging(), 30000);
+    // Set timeout to auto-stop ringing after 30 seconds
+    ringTimeoutId = setTimeout(() => stopRinging(), 30000);
   } catch (err) {
     console.error('[RING_ERROR]', err);
   }
 }
 async function stopRinging(): Promise<void> {
+  // Clear any existing timeout
+  if (ringTimeoutId) {
+    clearTimeout(ringTimeoutId);
+    ringTimeoutId = null;
+  }
+
   if (!currentSound) return;
   try {
     await currentSound.stopAsync();

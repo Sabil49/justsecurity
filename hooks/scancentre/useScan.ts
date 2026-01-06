@@ -52,7 +52,11 @@ export const useScan = () => {
         setIsPaused(false);
         setProgress(100);
         if (event.found) {
-          setFindings(event.found);
+          setFindings(prev => {
+            const existingMap = new Map(prev.map(f => [f.id, f]));
+            event.found!.forEach(finding => existingMap.set(finding.id, finding));
+            return Array.from(existingMap.values());
+          });
         }
         hasStartedRef.current = false;
         break;
@@ -119,7 +123,7 @@ export const useScan = () => {
       hasStartedRef.current = false;
       throw err;
     }
-  }, [scanId]);
+  }, []);
 
   const pauseScan = useCallback(() => {
     scanService.pauseScan();

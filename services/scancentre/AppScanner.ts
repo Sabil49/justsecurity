@@ -70,14 +70,9 @@ export class AppScanner {
     if (__DEV__) {
       return packageName;
     }
-    // In production, redact to prevent identification
-    const parts = packageName.split('.');
-    if (parts.length > 2) {
-      return `${parts.slice(0, -1).join('.')}.*`;
-    }
-    return '*'.repeat(packageName.length);
+    // In production, use a consistent placeholder to prevent identification
+    return '[REDACTED]';
   }
-
   /**
    * Scan installed applications for malware
    */
@@ -297,10 +292,9 @@ export class AppScanner {
     // Check if trying to look like system app but not from legitimate source
     for (const keyword of systemKeywords) {
       if (lowerPackage.includes(keyword) || lowerName.includes(keyword)) {
-        // Not from Google or Samsung = fake
-        if (!lowerPackage.startsWith('com.google.') && 
-            !lowerPackage.startsWith('com.android.') &&
-            !lowerPackage.startsWith('com.samsung.')) {
+        // Check if package starts with any trusted system prefix
+        const isTrusted = this.TRUSTED_SYSTEM_PREFIXES.some(prefix => lowerPackage.startsWith(prefix));
+        if (!isTrusted) {
           return true;
         }
       }

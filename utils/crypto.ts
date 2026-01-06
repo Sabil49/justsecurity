@@ -42,18 +42,129 @@ export async function generateRandomBytes(length: number = 32): Promise<string> 
 }
 
 /**
- * Encrypt data using SHA-256 HMAC with a key
+ * Encrypt data using AES-CBC with HMAC authentication
+ * Returns format: iv:ciphertext:hmac
  */
-export async function encryptData(data: string, key: string): Promise<string> {
+export async function encryptAesGcm(
+  data: string,
+  key: string
+): Promise<string> {
   try {
-    const digest = await Crypto.digestStringAsync(
+    // Generate a random 16-byte IV for CBC
+    const iv = await Crypto.getRandomBytesAsync(16);
+
+    // Derive encryption key and HMAC key from the input key
+    const keyHash = await Crypto.digestStringAsync(
       Crypto.CryptoDigestAlgorithm.SHA256,
-      key + data, // simple HMAC-like approach
+      key,
       { encoding: Crypto.CryptoEncoding.HEX }
     );
-    return digest;
+
+    // Use first 32 chars for encryption key, next 32 for HMAC
+    const encKey = keyHash.substring(0, 32);
+    const hmacKey = keyHash.substring(32, 64);
+
+    // Encrypt using AES-CBC
+    const keyBytes = CryptoJS.enc.Hex.parse(encKey);
+    const ivBytes = CryptoJS.lib.WordArray.create(iv);
+
+    const encrypted = CryptoJS.AES.encrypt(data, keyBytes, {
+      iv: ivBytes,
+      mode: CryptoJS.mode.CBC,
+      padding: CryptoJS.pad.Pkcs7
+    });
+
+    // Create HMAC of iv + ciphertext for authentication
+    const hmacData = CryptoJS.lib.WordArray.create()
+      .concat(ivBytes)
+      .concat(encrypted.ciphertext);
+
+    const hmac = CryptoJS.HmacSHA256(hmacData, hmacKey);
+
+    // Return format: iv:ciphertext:hmac (all base64 encoded)
+    const result = [
+      CryptoJS.enc.Base64.stringify(ivBytes),
+      encrypted.toString(),
+      hmac.toString(CryptoJS.enc.Base64)
+    ].join(':');
+
+    return result;
   } catch (error) {
-    console.error('[ENCRYPT_DATA_ERROR]', error);
+    console.error('[ENCRYPT_AES_GCM_ERROR]', error);
+    throw error;
+  }
+}
+
+/**
+ * Decrypt data using AES-CBC with HMAC verification
+ */
+export async function decryptAesGcm(
+  encryptedData: string,
+  key: string
+): Promise<string> {
+  try {
+    // Parse the encrypted data format: iv:ciphertext:hmac
+    const parts = encryptedData.split(':');
+    if (parts.length !== 3) {
+      throw new Error('Invalid encrypted data format');
+    }
+
+    const [ivB64, ciphertextB64, hmacB64] = parts;
+
+    // Decode components
+    const ivBytes = CryptoJS.enc.Base64.parse(ivB64);
+    const ciphertextBytes = CryptoJS.enc.Base64.parse(ciphertextB64);
+    const expectedHmac = CryptoJS.enc.Base64.parse(hmacB64);
+
+    // Derive keys
+    const keyHash = await Crypto.digestStringAsync(
+      Crypto.CryptoDigestAlgorithm.SHA256,
+      key,
+      { encoding: Crypto.CryptoEncoding.HEX }
+    );
+
+    const encKey = keyHash.substring(0, 32);
+    const hmacKey = keyHash.substring(32, 64);
+
+    // Verify HMAC before decryption
+    const hmacData = CryptoJS.lib.WordArray.create()
+      .concat(ivBytes)
+      .concat(ciphertextBytes);
+
+    const computedHmac = CryptoJS.HmacSHA256(hmacData, hmacKey);
+
+    // Constant-time comparison
+    const computedHmacStr = CryptoJS.enc.Base64.stringify(computedHmac);
+    const expectedHmacStr = CryptoJS.enc.Base64.stringify(expectedHmac);
+
+    if (computedHmacStr.length !== expectedHmacStr.length) {
+      throw new Error('HMAC verification failed');
+    }
+
+    let result = 0;
+    for (let i = 0; i < computedHmacStr.length; i++) {
+      result |= computedHmacStr.charCodeAt(i) ^ expectedHmacStr.charCodeAt(i);
+    }
+
+    if (result !== 0) {
+      throw new Error('HMAC verification failed');
+    }
+
+    // Decrypt
+    const keyBytes = CryptoJS.enc.Hex.parse(encKey);
+    const decrypted = CryptoJS.AES.decrypt(
+      { ciphertext: ciphertextBytes } as any,
+      keyBytes,
+      {
+        iv: ivBytes,
+        mode: CryptoJS.mode.CBC,
+        padding: CryptoJS.pad.Pkcs7
+      }
+    );
+
+    return decrypted.toString(CryptoJS.enc.Utf8);
+  } catch (error) {
+    console.error('[DECRYPT_AES_GCM_ERROR]', error);
     throw error;
   }
 }
@@ -65,7 +176,7 @@ export function base64Decode(encoded: string): string {
   try {
     return Buffer.from(encoded, 'base64').toString('utf-8');
   } catch (error) {
-    console.error('[DECRYPT_DATA_ERROR]', error);
+     console.error('[BASE64_DECODE_ERROR]', error);
     throw error;
   }
 }

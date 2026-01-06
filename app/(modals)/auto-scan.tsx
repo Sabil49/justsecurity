@@ -61,9 +61,9 @@ export default function AutoScanScreen() {
 
  
 
-  const loadData = async () => {
+  const loadData = async (showLoading = true) => {
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
       
       const saved = await autoScanService.loadSettings();
       if (saved) {
@@ -83,13 +83,13 @@ export default function AutoScanScreen() {
       console.error('[AutoScan UI] Load error:', error);
       Alert.alert('Error', 'Failed to load auto-scan settings');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   };
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await loadData();
+    await loadData(false);
     setRefreshing(false);
   };
 
@@ -131,31 +131,19 @@ export default function AutoScanScreen() {
   };
 
   const handleRunManualScan = async () => {
-    Alert.alert(
-      'Run Manual Scan?',
-      'This will perform a scan now using your current settings',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Scan Now',
-          onPress: async () => {
-            try {
-              Alert.alert('Scan Started', 'Running scan in background...');
-              const results = await autoScanService.triggerManualScan(deepScan);
-              const threats = results.filter(r => r.isThreat).length;
-              
-              Alert.alert(
-                'Scan Complete',
-                `Scanned ${results.length} files\nThreats found: ${threats}`,
-                [{ text: 'OK', onPress: () => loadData() }]
-              );
-            } catch {
-              Alert.alert('Scan Failed', 'Please try again');
-            }
-          }
-        }
-      ]
-    );
+    try {
+      
+      const results = await autoScanService.triggerManualScan(deepScan);
+      const threats = results.filter(r => r.isThreat).length;
+      
+      Alert.alert(
+        'Scan Complete',
+        `Scanned ${results.length} files\nThreats found: ${threats}`,
+        [{ text: 'OK', onPress: () => loadData() }]
+      );
+    } catch {
+      Alert.alert('Scan Failed', 'Please try again');
+    }
   };
 
   if (loading) {

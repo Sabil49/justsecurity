@@ -19,8 +19,7 @@ export default function LoginScreen() {
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [pulseAnim] = useState(new Animated.Value(1));
   const mountedRef = useRef(true);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
+  const timeoutRef = useRef<number | null>(null);  
   useEffect(() => {
     const skipAutoLogin = params.skip === 'true';
     

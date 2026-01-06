@@ -14,7 +14,15 @@
       },
       "oauth_client": [
         {
-          "client_id": "1034087016445-kq3b4itceo26q2lqto04ropprv54dbs5.apps.googleusercontent.com",
+          "client_id": "1034087016445-15n1osoeag0jtn41oitcmeccm4bpgns4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sabil.justsecurity",
+            "certificate_hash": "e05cf604dfd0ab293d50da8066485b29b3f8eefe"
+          }
+        },
+        {
+          "client_id": "1034087016445-htmhgd6ks17sirk56g7mgu8c8k6habjp.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
@@ -27,8 +35,15 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "1034087016445-kq3b4itceo26q2lqto04ropprv54dbs5.apps.googleusercontent.com",
+              "client_id": "1034087016445-htmhgd6ks17sirk56g7mgu8c8k6habjp.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "1034087016445-37b5hp5behhli24lsk4eqd50i4l25jtd.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.sabil.justsecurity"
+              }
             }
           ]
         }

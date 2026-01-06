@@ -8,6 +8,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 // Keep splash visible
 SplashScreen.preventAutoHideAsync();
@@ -24,22 +25,9 @@ export default function RootLayout() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(false);
 
-  // Initialize authentication automatically
-  useEffect(() => {
-    initializeAuth();
-    // Initialize background tasks on app startup
-    backgroundTaskService.registerBackgroundTasks()
-      .catch(console.error);
-
-    testBackgroundTask();
-    return () => {
-      // Cleanup if needed
-      backgroundTaskService.unregisterBackgroundTasks();
-    };
-  }, []);
-
-  // Force run background task immediately (for testing)
+  // Force run background task immediately (for testing - dev only)
   async function testBackgroundTask() {
+    if (!__DEV__) return;
     try {
       await BackgroundFetch.setMinimumIntervalAsync(60); // 1 minute for testing
       console.log('Background task will run in ~1 minute');
@@ -47,6 +35,21 @@ export default function RootLayout() {
       console.error('Test failed:', error);
     }
   }
+
+  useEffect(() => {
+    initializeAuth();
+    // Initialize background tasks on app startup
+    backgroundTaskService.registerBackgroundTasks()
+      .catch(console.error);
+
+    if (__DEV__) {
+      testBackgroundTask();
+    }
+    return () => {
+      // Cleanup if needed
+      backgroundTaskService.unregisterBackgroundTasks();
+    };
+  }, []);
 
   // Handle navigation based on auth state
   useEffect(() => {
@@ -139,8 +142,9 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <Stack>
+    <SafeAreaProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <Stack>
         <Stack.Screen
           name="(auth)"
           options={{
@@ -193,6 +197,7 @@ export default function RootLayout() {
         />
       </Stack>
     </GestureHandlerRootView>
+    </SafeAreaProvider>
   );
 }
 

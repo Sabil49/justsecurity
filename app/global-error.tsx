@@ -11,7 +11,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
       />
 
       <View style={styles.content}>
-        <View style={styles.errorIcon}>
+        <View style={styles.errorIcon} accessible accessibilityLabel="Warning icon">
           <Text style={styles.errorIconText}>⚠️</Text>
         </View>
 
@@ -33,6 +33,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             style={styles.retryButton}
             onPress={reset}
             activeOpacity={0.85}
+            accessibilityLabel="Retry loading the application"
+            accessibilityRole="button"
           >
             <LinearGradient
               colors={['#dc2626', '#991b1b']}
@@ -45,7 +47,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         )}
 
         <View style={styles.infoBox}>
-          <Text style={styles.infoIcon}>💡</Text>
+          <Text style={styles.infoIcon} accessibilityLabel="Information">💡</Text>
           <Text style={styles.infoText}>
             If this error persists, try restarting the app or contact support.
           </Text>

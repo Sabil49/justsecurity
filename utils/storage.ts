@@ -103,14 +103,15 @@ export async function getItem(key: StorageKey): Promise<string | null> {
     try {
       const data: StoredPayload = JSON.parse(raw);
       // Handle legacy data that wasn't wrapped in StoredPayload
-      if (typeof data.value === 'undefined' && typeof data !== 'object') {
-        return raw; // Return raw string for legacy data
+      if (typeof data.value === 'undefined') {
+       // Legacy data not wrapped in StoredPayload - return raw
+        return raw;
       }
       if (data._ttl && data._ttl < Date.now()) {
         await removeItem(key);
         return null;
       }
-      return data.value ?? raw; // Fallback to raw if value is missing
+      return data.value;
     } catch {
       // If JSON.parse fails, treat as legacy raw string
       return raw;
@@ -280,7 +281,7 @@ export async function saveScanResult(result: ScanResult): Promise<void> {
       totalScanned: result.totalScanned,
       threatsFound: result.threatsFound,
       suspiciousFound: result.suspiciousFound,
-      status: result.status,
+      status: result.status as ScanHistoryItem["status"],
     };
 
     history.unshift(historyItem);

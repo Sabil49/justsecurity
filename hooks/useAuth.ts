@@ -47,8 +47,7 @@ export function useAuth() {
       
       // First, try automatic guest login (creates account if needed)
       const guestResult = await autoLogin();
-      console.log('[useAuth] Guest auth result:', guestResult);
-      
+      console.log('[useAuth] Guest auth initialized:', { success: !!guestResult.userId });      
       // Check if user has full account
       const tokens = await storage.getAuthTokens();
       if (!tokens.accessToken) {
@@ -96,13 +95,12 @@ export function useAuth() {
       // Even on error, try to set guest user
       try {
         const status = await getAuthStatus();
-        if (status.isAuthenticated) {
-          setGuestUser(status.userId || '');
+        if (status.isAuthenticated && status.userId) {
+          setGuestUser(status.userId);
         }
       } catch {
         setUser(null);
-      }
-    } finally {
+      }    } finally {
       setLoading(false);
     }
   };
@@ -206,10 +204,11 @@ export function useAuth() {
       router.replace("/(auth)/login");
     } catch (error) {
       console.error("[LOGOUT_ERROR]", error);
+      setError(error instanceof Error ? error.message : 'Logout failed');
     }
   };
 
-  return { 
+  return {
     user, 
     loading, 
     error, 

@@ -1,12 +1,12 @@
 // services/scancentre/ScanService.ts - UPDATED VERSION
 import {
-  Finding,
-  ProgressCallback,
-  ProgressEvent,
-  ScanOptions,
-  ScanResult,
-  ScanStatus,
-  ScanType,
+    Finding,
+    ProgressCallback,
+    ProgressEvent,
+    ScanOptions,
+    ScanResult,
+    ScanStatus,
+    ScanType,
 } from '@/types/scancentretypes';
 import { saveScanResult } from '@/utils/storage';
 import { MovingAverage } from '@/utils/time';
@@ -42,7 +42,7 @@ export class ScanService {
   private actualProgress = 0; // Real scan progress (0-100)
   private displayProgress = 0; // What we show to user (0-100)
   private progressInterval: ReturnType<typeof setInterval> | null = null;
-  private scanFindings: Finding[] = []; // Store findings as they come in
+  private scanFindings: AnyFinding[] = []; // Store findings as they come in
 
   constructor() {
     this.fileScanner = new FileScanner();
@@ -427,8 +427,8 @@ export class ScanService {
   /**
    * Deep scan - exhaustive malware detection
    */
-  private async runDeepScan(options: ScanOptions): Promise<Finding[]> {
-    const findings: Finding[] = [];
+  private async runDeepScan(options: ScanOptions): Promise<AnyFinding[]> {
+    const findings: AnyFinding[] = [];
     
     // Deep scan includes everything
     const smartFindings = await this.runSmartScan(options);

@@ -4,7 +4,9 @@ import { convertAnonymousToRegistered, isAnonymousUser } from '@/services/auth/a
 import { ErrorHandler } from '@/utils/errorHandler';
 import { storage } from '@/utils/storage';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { makeRedirectUri } from 'expo-auth-session';
 import * as Google from 'expo-auth-session/providers/google';
+import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -12,16 +14,16 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -31,7 +33,7 @@ export default function RegisterScreen() {
   
   // Get mode and skip from query params
   const initialMode = (params.mode as 'login' | 'register') || 'register';
-  const skipBackButton = params.skip === 'true';
+  const skipBackButton = params.skip === 'false';
   
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [loading, setLoading] = useState(false);
@@ -44,11 +46,29 @@ export default function RegisterScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
 
+
+// Explicitly create redirect URI
+  const redirectUri = makeRedirectUri({
+    scheme: 'com.sabil.justsecurity',
+    path: 'oauthredirect'
+  });
+
   const [request, response, promptAsync] = Google.useAuthRequest({
-    clientId: process.env.EXPO_PUBLIC_PROJECT_ID,
     androidClientId: process.env.EXPO_PUBLIC_ANDROID_CLIENT_ID,
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+    // Don't specify redirectUri - let it use the default
   });
+
+  useEffect(() => {
+    console.log('=== GOOGLE AUTH CONFIG ===');
+    console.log('Execution Environment:', Constants.executionEnvironment);
+    console.log('Android Client ID:', process.env.EXPO_PUBLIC_ANDROID_CLIENT_ID);
+    console.log('Redirect URI:', redirectUri);
+    console.log('Request Client ID:', request?.clientId);
+    console.log('Request Redirect URI:', request?.redirectUri);
+    console.log('========================');
+  }, [request]);
+// Debug
 
   useEffect(() => {
     checkGuestStatus();
@@ -73,7 +93,7 @@ export default function RegisterScreen() {
           deviceInfo: {
             deviceId,
             deviceName: "Mobile Device",
-            platform: Platform.OS,
+            platform: Platform.OS as 'ios' | 'android',
             osVersion: String(Platform.Version),
             appVersion: "1.0.0",
           },
@@ -114,11 +134,24 @@ export default function RegisterScreen() {
   );
 
   useEffect(() => {
-    if (response?.type === "success") {
-      const { id_token } = response.params;
-      handleSocialAuth("google", id_token);
+  console.log('Google Response:', response);
+  
+  if (response?.type === "success") {
+    console.log('Google Auth Success, params:', response.params);
+    const { id_token } = response.params;
+    
+    if (!id_token) {
+      console.error('No ID token in response');
+      setError('Failed to get authentication token from Google');
+      return;
     }
-  }, [response, handleSocialAuth]);
+    
+    handleSocialAuth("google", id_token);
+  } else if (response?.type === "error") {
+    console.error('Google Auth Error:', response.error);
+    setError(response.error?.message || 'Google authentication failed');
+  }
+}, [response, handleSocialAuth]);
 
   const checkGuestStatus = async () => {
     const anonymous = await isAnonymousUser();
@@ -223,21 +256,20 @@ export default function RegisterScreen() {
             deviceInfo: {
               deviceId: await storage.getDeviceId(),
               deviceName: 'Mobile Device',
-              platform: Platform.OS.toLowerCase(),
+              platform: Platform.OS.toLowerCase() as 'ios' | 'android',
               osVersion: Platform.Version.toString(),
               appVersion: '1.0.0',
             },
           });
 
-          if (result.data.success) {
+          if (result?.data?.success) {
             Alert.alert(
               'Registration Successful',
               'Your account has been created. Please log in.',
               [{ text: 'OK', onPress: () => setMode('login') }]
             );
             return;
-          }
-        }
+          }        }
       } else {
         const endpoint = '/auth/email-login';
         const result = await apiPost(endpoint, {
@@ -246,7 +278,7 @@ export default function RegisterScreen() {
           deviceInfo: {
             deviceId: await storage.getDeviceId(),
             deviceName: 'Mobile Device',
-            platform: Platform.OS,
+            platform: Platform.OS as 'ios' | 'android',
             osVersion: String(Platform.Version),
             appVersion: '1.0.0',
           },
@@ -272,11 +304,8 @@ export default function RegisterScreen() {
   };
 
   const handleBack = () => {
-    if (skipBackButton) {
-      router.replace('/(tabs)');
-    } else {
-      router.back();
-    }
+      router.replace('/(tabs)/account');
+     
   };
 
   return (
@@ -288,24 +317,25 @@ export default function RegisterScreen() {
             style={styles.backgroundGradient}
           />
 
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+              <View style={styles.backButtonCircle}>
+                <Text style={styles.backArrow}>←</Text>
+              </View>
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>
+              {mode === 'login' ? 'Welcome Back' : 'Create Account'}
+            </Text>
+            <View style={{ width: 44 }} />
+          </View>
+
           <ScrollView
             style={styles.scrollView}
             contentContainerStyle={styles.contentContainer}
             showsVerticalScrollIndicator={false}
           >
-            {/* Header */}
-            {!skipBackButton && (
-              <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-                <View style={styles.backButtonCircle}>
-                  <Text style={styles.backArrow}>←</Text>
-                </View>
-              </TouchableOpacity>
-            )}
-
-            <View style={styles.header}>
-              <Text style={styles.title}>
-                {mode === 'login' ? 'Welcome Back' : 'Create Account'}
-              </Text>
+            <View style={styles.subtitleContainer}>
               <Text style={styles.subtitle}>
                 {mode === 'login'
                   ? 'Sign in to continue protecting your device'
@@ -325,7 +355,7 @@ export default function RegisterScreen() {
               </View>
             )}
 
-            {/* Social Sign In Buttons */}
+            {/* Social Sign In Buttons
             <View style={styles.socialContainer}>
               <TouchableOpacity
                 style={styles.googleButton}
@@ -351,14 +381,14 @@ export default function RegisterScreen() {
                   onPress={handleAppleSignIn}
                 />
               )}
-            </View>
+            </View>*/}
 
             {/* Divider */}
-            <View style={styles.divider}>
+           {/* <View style={styles.divider}>
               <View style={styles.dividerLine} />
               <Text style={styles.dividerText}>OR</Text>
               <View style={styles.dividerLine} />
-            </View>
+            </View> */}
 
             {/* Email/Password Form */}
             <View style={styles.formContainer}>
@@ -481,7 +511,7 @@ export default function RegisterScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  innerContainer: { flex: 1, position: 'relative' },
+  innerContainer: { flex: 1, position: 'relative', paddingTop: 20 },
   backgroundGradient: {
     position: 'absolute',
     left: 0,
@@ -489,47 +519,39 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
   },
+  header: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    justifyContent: 'space-between', 
+    paddingBottom: 10 
+  },
+  backButton: { width: 44, height: 44, marginLeft: 10 },
+  backButtonCircle: { 
+    width: 44, 
+    lineHeight: 44, 
+    borderRadius: 22, 
+    backgroundColor: '#10b981', 
+    height: 44, 
+    alignItems: 'center', 
+    justifyContent: 'center' 
+  },
+  backArrow: { color: '#fff', fontSize: 30, fontWeight: '700', marginTop: -10 },
+  headerTitle: { fontSize: 24, fontWeight: '800', color: '#fff' },
   scrollView: {
     flex: 1,
   },
   contentContainer: {
-    paddingTop: 20,
     paddingHorizontal: 24,
     paddingBottom: 40,
   },
-  backButton: {
-    marginBottom: 24,
-    width: 44,
-    height: 44,
-  },
-  backButtonCircle: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 22,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#fff',
-  },
-  backArrow: {
-    color: '#10b981',
-    fontSize: 28,
-    fontWeight: '700',
-  },
-  header: {
+  subtitleContainer: {
     marginBottom: 32,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: '#fff',
-    marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
     color: '#94a3b8',
     lineHeight: 20,
+    textAlign: 'center',
   },
   errorContainer: {
     flexDirection: 'row',

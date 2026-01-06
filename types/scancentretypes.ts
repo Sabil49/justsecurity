@@ -48,8 +48,8 @@ export interface Finding {
   type?: 'file' | 'network' | 'app' | 'permission';
 
   // core
-  path: string;
-  name: string;
+  path?: string;
+  name?: string;
   size?: number;
 
   // threat assessment
@@ -80,13 +80,17 @@ export interface Finding {
 ────────────────────────────────────────────────────────── */
 
 export interface NetworkFinding extends Finding {
-  type: 'network';
-  ip?: string;
+  ipAddress?: string;
   hostname?: string;
   ports?: number[];
   latencyMs?: number;
   deviceType?: string;
+  port?: number;
+  protocol?: string;
+  connectionType?: string;
 }
+
+export type AnyFinding = Finding | NetworkFinding;
 
 /* ──────────────────────────────────────────────────────────
    SCAN RESULT (UNIFIED - Now includes storage types)
@@ -100,8 +104,7 @@ export interface ScanResult {
   type: ScanType | "deep-scan" | "file-scan" | "network-scan" | "smart-scan";
   
   // Unified status that supports both formats
-  status: ScanStatus | "clean" | "issues_found" | "cancelled" | "failed" | "pending" | "in_progress";
-
+  status: ScanStatus | "no_issues" | "issues_found" | "cancelled" | "failed" | "pending" | "in_progress";
   startTime: number;
   endTime?: number;
 

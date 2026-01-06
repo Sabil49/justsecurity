@@ -156,9 +156,15 @@ export const safeFetch = async (
   if (bypassHeader === 'true') {
     return fetch(input, init);
   }
-  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-  const urlObj = new URL(url);
-  const hostname = urlObj.hostname;
+  let hostname: string;
+  try {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const urlObj = new URL(url);
+    hostname = urlObj.hostname;
+  } catch {
+    // If URL is malformed, allow the request to proceed (fetch will handle the error)
+    return fetch(input, init);
+  }
 
   // Check hostname
   if (await isTargetBlocked(hostname)) {
@@ -166,17 +172,7 @@ export const safeFetch = async (
     throw new Error(`Request blocked: ${hostname} is on the threat blocklist`);
   }
 
-  // Check if hostname is an IP address
-  const ipPattern = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
-  if (ipPattern.test(hostname)) {
-    if (await isTargetBlocked(hostname)) {
-      console.warn(`🚫 Blocked request to IP: ${hostname}`);
-      throw new Error(`Request blocked: ${hostname} is on the threat blocklist`);
-    }
-  }
-
-  return fetch(input, init);
-};
+  return fetch(input, init);};
 
 export default function FixingScreen() {
   const router = useRouter();
@@ -324,6 +320,7 @@ export default function FixingScreen() {
     let currentAction = 0;
 
     for (let i = 0; i < fixStages.length; i++) {
+      if (!isMountedRef.current) return;
       setCurrentStageIndex(i);
       
       setStages(prev => 
@@ -340,62 +337,80 @@ export default function FixingScreen() {
 
       const result = await attemptFix(fixStages[i].finding!);
 
+      if (!isMountedRef.current) return;
+
       let finalStatus: FixStage['status'];
       if (result.success) {
         finalStatus = 'complete';
         currentFixed++;
-        setFixedCount(currentFixed);
-        successfullyFixed.push(fixStages[i].finding!.id);
+        if (isMountedRef.current) {
+          setFixedCount(currentFixed);
+          successfullyFixed.push(fixStages[i].finding!.id);
+        }
       } else if (result.requiresUserAction) {
         finalStatus = 'requires_action';
         currentAction++;
-        setActionRequiredCount(currentAction);
-        requiresAction.push(fixStages[i].finding!.id);
+        if (isMountedRef.current) {
+          setActionRequiredCount(currentAction);
+          requiresAction.push(fixStages[i].finding!.id);
+        }
       } else {
         finalStatus = 'failed';
         currentFailed++;
-        setFailedCount(currentFailed);
+        if (isMountedRef.current) {
+          setFailedCount(currentFailed);
+        }
       }
 
-      setStages(prev => 
-        prev.map((stage, idx) => 
-          idx === i ? { 
-            ...stage, 
-            status: finalStatus,
-            action: result.action,
-            errorMessage: result.error 
-          } : stage
-        )
-      );
+      if (isMountedRef.current) {
+        setStages(prev => 
+          prev.map((stage, idx) => 
+            idx === i ? { 
+              ...stage, 
+              status: finalStatus,
+              action: result.action,
+              errorMessage: result.error 
+            } : stage
+          )
+        );
+      }
 
       await delay(800);
+      if (!isMountedRef.current) return;
     }
 
+    if (!isMountedRef.current) return;
     await updateScanResultAfterFix(scanResult, successfullyFixed);
 
-    if (requiresAction.length > 0) {
+    if (requiresAction.length > 0 && isMountedRef.current) {
       await logQuarantinedItems(fixStages.filter(s => requiresAction.includes(s.id)));
     }
 
-    setIsComplete(true);
+    if (isMountedRef.current) {
+      setIsComplete(true);
+    }
     
-    navigationTimeoutRef.current = setTimeout(() => {
-      if (!isPremiumRef.current) {
-        router.replace({
-          pathname: '/paywall/premium',
-          params: {
-            fixedCount: currentFixed.toString(),
-            failedCount: currentFailed.toString(),
-            actionRequiredCount: currentAction.toString(),
-            totalCount: fixStages.length.toString(),
-          },
-        });
-        return;
-      }
-      router.replace({
-        pathname: '/(tabs)',
-      });
-    }, 1500);
+    if (isMountedRef.current) {
+      navigationTimeoutRef.current = setTimeout(() => {
+        if (isMountedRef.current) {
+          if (!isPremiumRef.current) {
+            router.replace({
+              pathname: '/paywall/premium',
+              params: {
+                fixedCount: currentFixed.toString(),
+                failedCount: currentFailed.toString(),
+                actionRequiredCount: currentAction.toString(),
+                totalCount: fixStages.length.toString(),
+              },
+            });
+            return;
+          }
+          router.replace({
+            pathname: '/(tabs)',
+          });
+        }
+      }, 1500);
+    }
   };
 
   const attemptFix = async (finding: Finding): Promise<FixResult> => {
@@ -455,7 +470,7 @@ export default function FixingScreen() {
     }
 
     if (finding.path && SecurityWhitelist.isSystemPath(finding.path)) {
-      const hasExplicitMalware = MALWARE_KEYWORDS.test(finding.name);
+      const hasExplicitMalware = finding.name && MALWARE_KEYWORDS.test(finding.name);
       
       if (!hasExplicitMalware) {
         console.log(`✅ FALSE POSITIVE (System Path, No Malware Keywords): ${finding.path}`);
@@ -469,8 +484,8 @@ export default function FixingScreen() {
       const legitimacyScore = SecurityWhitelist.getLegitimacyScore(packageName, finding.path);
       
       if (legitimacyScore >= 60) {
-        const virusSignature = VirusDatabase.isMaliciousFilename(finding.name);
-        const hasExplicitMalware = MALWARE_KEYWORDS.test(finding.name);
+        const virusSignature = finding.name ? VirusDatabase.isMaliciousFilename(finding.name) : false;
+        const hasExplicitMalware = finding.name && MALWARE_KEYWORDS.test(finding.name);
         
         if (!virusSignature && !hasExplicitMalware) {
           console.log(`✅ FALSE POSITIVE (High Legitimacy ${legitimacyScore}): ${packageName}`);
@@ -491,7 +506,7 @@ export default function FixingScreen() {
     if (finding.threatLevel === 'suspicious') {
       const threatScore = details?.threatScore || 0;
       const hasVirusSignature = details?.hasVirusSignature || false;
-      const hasExplicitMalware = MALWARE_KEYWORDS.test(finding.name);
+      const hasExplicitMalware = finding.name && MALWARE_KEYWORDS.test(finding.name);
       
       if (threatScore < 70 && !hasVirusSignature && !hasExplicitMalware) {
         console.log(`✅ FALSE POSITIVE (Low Confidence): ${finding.name} (score: ${threatScore})`);
@@ -721,7 +736,7 @@ export default function FixingScreen() {
       }
 
       await addToBlocklist(target, {
-        reason: finding.name,
+        reason: finding.name || 'Unknown threat',
         severity: finding.threatLevel
       });
 
@@ -760,6 +775,12 @@ export default function FixingScreen() {
         const num = parseInt(part, 10);
         return num >= 0 && num <= 255;
       });
+    }
+
+    // Validate IP address (IPv6)
+    const ipv6Pattern = /^([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$|^::([0-9a-fA-F]{1,4}:){0,6}[0-9a-fA-F]{1,4}$|^([0-9a-fA-F]{1,4}:){1,7}:$|^([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}$|^([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}$|^([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}$|^([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}$|^([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}$|^[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})$|^:((:[0-9a-fA-F]{1,4}){1,7}|:)$/i;
+    if (ipv6Pattern.test(trimmed)) {
+      return true;
     }
 
     // Validate domain name

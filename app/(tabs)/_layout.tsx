@@ -1,8 +1,11 @@
-// app/(tabs)/_layout.tsx - BOLD SECURITY THEME
+// app/(tabs)/_layout.tsx - Tab Navigation Layout
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
@@ -13,15 +16,13 @@ export default function TabLayout() {
           backgroundColor: '#1e293b',
           borderTopColor: 'rgba(71, 85, 105, 0.3)',
           borderTopWidth: 1,
-          paddingBottom: 4,
-          marginBottom: 45,
+          paddingBottom: insets.bottom + 4,
           paddingTop: 4,
-          height: 65,
+          height: 110,
         },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '700',
-          
         },
       }}
     >

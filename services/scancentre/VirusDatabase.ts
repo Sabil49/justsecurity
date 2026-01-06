@@ -70,7 +70,8 @@ export class VirusDatabase {
     // Malware keywords (explicit)
     { pattern: /\bcrack\b.*\.(apk|dex|so|exe)$/i, description: 'Cracked software' },
     { pattern: /\bhack\b.*\.(apk|dex|so|exe)$/i, description: 'Hacking tool' },
-    { pattern: /\bcheat\b.*\.(apk|dex|so|exe)$/i, description: 'Cheating tool' },    { pattern: /\bmod\.apk$/i, description: 'Modified APK' },
+    { pattern: /\bcheat\b.*\.(apk|dex|so|exe)$/i, description: 'Cheating tool' },
+    { pattern: /\bmod\.apk$/i, description: 'Modified APK' },
     { pattern: /\bunlocked.*\.apk$/i, description: 'Unlocked/cracked app' },
     
     // Hidden/suspicious files
@@ -90,7 +91,6 @@ export class VirusDatabase {
     { pattern: /\.png\.apk$/i, description: 'APK disguised as image' },
     { pattern: /\.pdf\.apk$/i, description: 'APK disguised as PDF' },
   ];
-
   /**
    * ✅ COMPLETE WHITELIST: Legitimate system app patterns
    * These should NEVER be flagged regardless of other checks
@@ -159,7 +159,7 @@ export class VirusDatabase {
     /^com\.sonymobile\./i,
     
     // Popular legitimate apps
-     /^com\.whatsapp(\.|$)/i,
+    /^com\.whatsapp(\.|$)/i,
     /^com\.facebook\./i,
     /^com\.instagram\.(android|lite)$/i,
     /^com\.netflix\.(mediaclient|ninja)$/i,
@@ -168,7 +168,6 @@ export class VirusDatabase {
     /^com\.microsoft\./i,
     /^com\.adobe\./i,
   ];
-
   /**
    * ✅ ENHANCED: Check if package is definitely legitimate
    */
@@ -180,7 +179,7 @@ export class VirusDatabase {
     // Check against whitelist patterns
     for (const pattern of this.LEGITIMATE_SYSTEM_APP_PATTERNS) {
       if (pattern.test(lower)) {
-        console.log(`✅ [VirusDB] Matched whitelist pattern for: ${packageName}`);
+        console.debug(`✅ [VirusDB] Matched whitelist pattern for: ${packageName}`);
         return true;
       }
     }
@@ -264,7 +263,7 @@ export class VirusDatabase {
     
     // ✅ WHITELIST CHECK - If legitimate, return 0 immediately
     if (indicators.packageName && this.isLegitimateSystemPackage(indicators.packageName)) {
-      console.log(`✅ [ThreatScore] Whitelisted package, returning 0: ${indicators.packageName}`);
+      console.debug(`✅ [ThreatScore] Whitelisted package, returning 0: ${indicators.packageName}`);
       return 0;
     }
     
@@ -337,12 +336,13 @@ export class VirusDatabase {
   /**
    * Check if file extension is dangerous
    */
+  
   static isDangerousExtension(filename: string): boolean {
-    const ext = filename.substring(filename.lastIndexOf('.')).toLowerCase();
+    const lastDotIndex = filename.lastIndexOf('.');
+    if (lastDotIndex === -1) return false; // No extension
+    const ext = filename.substring(lastDotIndex).toLowerCase();
     return this.DANGEROUS_EXTENSIONS.includes(ext);
-  }
-
-  /**
+  }  /**
    * Check if filename matches known malware
    */
   static isMaliciousFilename(filename: string): ThreatSignature | null {

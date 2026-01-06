@@ -74,7 +74,9 @@ export default function WebShieldHome() {
         if (scan.timestamp >= startTime) {
           const hour = new Date(scan.timestamp).getHours();
           hourSlots[hour].count++;
-          hourSlots[hour][scan.verdict]++;
+          if (scan.verdict === 'clean' || scan.verdict === 'suspicious' || scan.verdict === 'malicious') {
+            hourSlots[hour][scan.verdict]++;
+          }
         }
       });
       
@@ -107,7 +109,9 @@ export default function WebShieldHome() {
           const index = 6 - daysAgo;
           if (index >= 0 && index < 7) {
             daySlots[index].count++;
-            daySlots[index][scan.verdict]++;
+            if (['clean', 'suspicious', 'malicious'].includes(scan.verdict)) {
+              daySlots[index][scan.verdict]++;
+            }
           }
         }
       });
@@ -118,213 +122,213 @@ export default function WebShieldHome() {
 
   return (
     <SafeAreaProvider>
-              <SafeAreaView style={styles.container}>      
-            <View style={styles.innerContainer}>
-      <LinearGradient
-        colors={['#1e293b', '#0f172a']}
-        style={styles.backgroundGradient}
-      />
-      
-      <View style={styles.patternOverlay} />
-      
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                              <View style={styles.backButtonCircle}>
-                                <Text style={styles.backArrow}>←</Text>
-                              </View>
-                            </TouchableOpacity>
-          <View style={styles.headerLeft}>
-            <View style={styles.shieldBadge}>
-              <Text style={styles.shieldBadgeIcon}>🛡️</Text>
-            </View>
-            <View>
-              <Text style={styles.headerTitle}>Web Shield</Text>
-              <Text style={styles.headerSubtitle}>Real-Time Protection</Text>
-            </View>
-          </View>
-          <TouchableOpacity
-            style={styles.settingsButton}
-            onPress={() => router.push('/webshield/settings')}
-            activeOpacity={0.85}
-          >
-            <LinearGradient
-              colors={['#475569', '#334155']}
-              style={styles.settingsButtonGradient}
-            >
-              <Text style={styles.settingsIcon}>⚙️</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.content}>
-          <ProtectionToggle
-            enabled={settings.enabled}
-            onToggle={toggleProtection}
-            style={styles.toggle}
+      <SafeAreaView style={styles.container}>      
+        <View style={styles.innerContainer}>
+          <LinearGradient
+            colors={['#1e293b', '#0f172a']}
+            style={styles.backgroundGradient}
           />
-
-          <View style={styles.toolsSection}>
-            <Text style={styles.sectionTitle}>SECURITY TOOLS</Text>
-            
-            <View style={styles.toolsGrid}>
-              <ToolCard
-                icon="🌐"
-                title="Protected"
-                subtitle="Browser"
-                color="#3b82f6"
-                onPress={() => router.push('/webshield/browser')}
-              />
-              <ToolCard
-                icon="📋"
-                title="Manage"
-                subtitle="Websites"
-                color="#8b5cf6"
-                onPress={() => router.push('/webshield/policies')}
-              />
-            </View>
-          </View>
-
-          {recentScans.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>RECENT ACTIVITY</Text>
-              <View style={styles.historyList}>
-                {recentScans.slice(0, 5).map((scan, index) => (
-                  <ScanHistoryItem key={index} scan={scan} />
-                ))}
+          
+          <View style={styles.patternOverlay} />
+          
+          <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+            <View style={styles.header}>
+              <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+                <View style={styles.backButtonCircle}>
+                  <Text style={styles.backArrow}>←</Text>
+                </View>
+              </TouchableOpacity>
+              <View style={styles.headerLeft}>
+                <View style={styles.shieldBadge}>
+                  <Text style={styles.shieldBadgeIcon}>🛡️</Text>
+                </View>
+                <View>
+                  <Text style={styles.headerTitle}>Web Shield</Text>
+                  <Text style={styles.headerSubtitle}>Real-Time Protection</Text>
+                </View>
               </View>
-            </View>
-          )}
-
-          <View style={styles.graphSection}>
-            <Text style={styles.sectionTitle}>SCAN ACTIVITY</Text>
-            
-            <View style={styles.filterContainer}>
               <TouchableOpacity
-                style={[styles.filterButton, filterType === 'today' && styles.filterButtonActive]}
-                onPress={() => setFilterType('today')}
+                style={styles.settingsButton}
+                onPress={() => router.push('/webshield/settings')}
                 activeOpacity={0.85}
               >
-                <Text style={[styles.filterText, filterType === 'today' && styles.filterTextActive]}>
-                  Today
-                </Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                style={[styles.filterButton, filterType === '7days' && styles.filterButtonActive]}
-                onPress={() => setFilterType('7days')}
-                activeOpacity={0.85}
-              >
-                <Text style={[styles.filterText, filterType === '7days' && styles.filterTextActive]}>
-                  Past 7 Days
-                </Text>
+                <LinearGradient
+                  colors={['#475569', '#334155']}
+                  style={styles.settingsButtonGradient}
+                >
+                  <Text style={styles.settingsIcon}>⚙️</Text>
+                </LinearGradient>
               </TouchableOpacity>
             </View>
 
-            <View style={styles.graphCard}>
-              {graphData.length > 0 ? (
-                <>
-                  <View style={styles.graphContainer}>
-                    <View style={styles.yAxis}>
-                      {[...Array(5)].map((_, i) => {
-                        const maxCount = Math.max(...graphData.map(d => d.count), 1);
-                        const value = Math.ceil((maxCount * (4 - i)) / 4);
-                        return (
-                          <Text key={i} style={styles.yAxisLabel}>
-                            {value}
-                          </Text>
-                        );
-                      })}
-                    </View>
+            <View style={styles.content}>
+              <ProtectionToggle
+                enabled={settings.enabled}
+                onToggle={toggleProtection}
+                style={styles.toggle}
+              />
 
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.barsScrollView}>
-                      <View style={styles.barsContainer}>
-                        {graphData.map((slot, index) => {
-                          const maxCount = Math.max(...graphData.map(d => d.count), 1);
-                          const heightPercentage = (slot.count / maxCount) * 100;
-                          const barHeight = Math.max((heightPercentage / 100) * 180, slot.count > 0 ? 8 : 0);
+              <View style={styles.toolsSection}>
+                <Text style={styles.sectionTitle}>SECURITY TOOLS</Text>
+                
+                <View style={styles.toolsGrid}>
+                  <ToolCard
+                    icon="🌐"
+                    title="Protected"
+                    subtitle="Browser"
+                    color="#3b82f6"
+                    onPress={() => router.push('/webshield/browser')}
+                  />
+                  <ToolCard
+                    icon="📋"
+                    title="Manage"
+                    subtitle="Websites"
+                    color="#8b5cf6"
+                    onPress={() => router.push('/webshield/policies')}
+                  />
+                </View>
+              </View>
 
-                          return (
-                            <View key={index} style={styles.barWrapper}>
-                              <View style={styles.barColumn}>
-                                {slot.count > 0 ? (
-                                  <>
-                                    {slot.malicious > 0 && (
-                                      <View
-                                        style={[
-                                          styles.barSegment,
-                                          {
-                                            height: (slot.malicious / slot.count) * barHeight,
-                                            backgroundColor: '#dc2626',
-                                          },
-                                        ]}
-                                      />
-                                    )}
-                                    {slot.suspicious > 0 && (
-                                      <View
-                                        style={[
-                                          styles.barSegment,
-                                          {
-                                            height: (slot.suspicious / slot.count) * barHeight,
-                                            backgroundColor: '#f59e0b',
-                                          },
-                                        ]}
-                                      />
-                                    )}
-                                    {slot.clean > 0 && (
-                                      <View
-                                        style={[
-                                          styles.barSegment,
-                                          {
-                                            height: (slot.clean / slot.count) * barHeight,
-                                            backgroundColor: '#10b981',
-                                          },
-                                        ]}
-                                      />
-                                    )}
-                                    <Text style={styles.barCount}>{slot.count}</Text>
-                                  </>
-                                ) : (
-                                  <View style={styles.emptyBar} />
-                                )}
-                              </View>
-                              <Text style={styles.barLabel}>{slot.label}</Text>
-                            </View>
-                          );
-                        })}
-                      </View>
-                    </ScrollView>
+              {recentScans.length > 0 && (
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>RECENT ACTIVITY</Text>
+                  <View style={styles.historyList}>
+                    {recentScans.slice(0, 5).map((scan, index) => (
+                      <ScanHistoryItem key={index} scan={scan} />
+                    ))}
                   </View>
-
-                  <View style={styles.legend}>
-                    <View style={styles.legendItem}>
-                      <View style={[styles.legendDot, { backgroundColor: '#10b981' }]} />
-                      <Text style={styles.legendText}>Safe</Text>
-                    </View>
-                    <View style={styles.legendItem}>
-                      <View style={[styles.legendDot, { backgroundColor: '#f59e0b' }]} />
-                      <Text style={styles.legendText}>Suspicious</Text>
-                    </View>
-                    <View style={styles.legendItem}>
-                      <View style={[styles.legendDot, { backgroundColor: '#dc2626' }]} />
-                      <Text style={styles.legendText}>Blocked</Text>
-                    </View>
-                  </View>
-                </>
-              ) : (
-                <View style={styles.noDataContainer}>
-                  <Text style={styles.noDataIcon}>📊</Text>
-                  <Text style={styles.noDataText}>No scan data available</Text>
                 </View>
               )}
-            </View>
-          </View>
 
-          <View style={{ height: 50 }} />
+              <View style={styles.graphSection}>
+                <Text style={styles.sectionTitle}>SCAN ACTIVITY</Text>
+                
+                <View style={styles.filterContainer}>
+                  <TouchableOpacity
+                    style={[styles.filterButton, filterType === 'today' && styles.filterButtonActive]}
+                    onPress={() => setFilterType('today')}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={[styles.filterText, filterType === 'today' && styles.filterTextActive]}>
+                      Today
+                    </Text>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity
+                    style={[styles.filterButton, filterType === '7days' && styles.filterButtonActive]}
+                    onPress={() => setFilterType('7days')}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={[styles.filterText, filterType === '7days' && styles.filterTextActive]}>
+                      Past 7 Days
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={styles.graphCard}>
+                  {graphData.length > 0 ? (
+                    <>
+                      <View style={styles.graphContainer}>
+                        <View style={styles.yAxis}>
+                          {[...Array(5)].map((_, i) => {
+                            const maxCount = Math.max(...graphData.map(d => d.count), 1);
+                            const value = Math.ceil((maxCount * (4 - i)) / 4);
+                            return (
+                              <Text key={i} style={styles.yAxisLabel}>
+                                {value}
+                              </Text>
+                            );
+                          })}
+                        </View>
+
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.barsScrollView}>
+                          <View style={styles.barsContainer}>
+                            {graphData.map((slot, index) => {
+                              const maxCount = Math.max(...graphData.map(d => d.count), 1);
+                              const heightPercentage = (slot.count / maxCount) * 100;
+                              const barHeight = Math.max((heightPercentage / 100) * 180, slot.count > 0 ? 8 : 0);
+
+                              return (
+                                <View key={index} style={styles.barWrapper}>
+                                  <View style={styles.barColumn}>
+                                    {slot.count > 0 ? (
+                                      <>
+                                        {slot.malicious > 0 && (
+                                          <View
+                                            style={[
+                                              styles.barSegment,
+                                              {
+                                                height: (slot.malicious / slot.count) * barHeight,
+                                                backgroundColor: '#dc2626',
+                                              },
+                                            ]}
+                                          />
+                                        )}
+                                        {slot.suspicious > 0 && (
+                                          <View
+                                            style={[
+                                              styles.barSegment,
+                                              {
+                                                height: (slot.suspicious / slot.count) * barHeight,
+                                                backgroundColor: '#f59e0b',
+                                              },
+                                            ]}
+                                          />
+                                        )}
+                                        {slot.clean > 0 && (
+                                          <View
+                                            style={[
+                                              styles.barSegment,
+                                              {
+                                                height: (slot.clean / slot.count) * barHeight,
+                                                backgroundColor: '#10b981',
+                                              },
+                                            ]}
+                                          />
+                                        )}
+                                        <Text style={styles.barCount}>{slot.count}</Text>
+                                      </>
+                                    ) : (
+                                      <View style={styles.emptyBar} />
+                                    )}
+                                  </View>
+                                  <Text style={styles.barLabel}>{slot.label}</Text>
+                                </View>
+                              );
+                            })}
+                          </View>
+                        </ScrollView>
+                      </View>
+
+                      <View style={styles.legend}>
+                        <View style={styles.legendItem}>
+                          <View style={[styles.legendDot, { backgroundColor: '#10b981' }]} />
+                          <Text style={styles.legendText}>Safe</Text>
+                        </View>
+                        <View style={styles.legendItem}>
+                          <View style={[styles.legendDot, { backgroundColor: '#f59e0b' }]} />
+                          <Text style={styles.legendText}>Suspicious</Text>
+                        </View>
+                        <View style={styles.legendItem}>
+                          <View style={[styles.legendDot, { backgroundColor: '#dc2626' }]} />
+                          <Text style={styles.legendText}>Blocked</Text>
+                        </View>
+                      </View>
+                    </>
+                  ) : (
+                    <View style={styles.noDataContainer}>
+                      <Text style={styles.noDataIcon}>📊</Text>
+                      <Text style={styles.noDataText}>No scan data available</Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+
+              <View style={{ height: 50 }} />
+            </View>
+          </ScrollView>
         </View>
-      </ScrollView>
-    </View>
-    </SafeAreaView>
+      </SafeAreaView>
     </SafeAreaProvider>
   );
 }
@@ -356,10 +360,9 @@ function ToolCard({ icon, title, subtitle, color, onPress }: ToolCardProps) {
 }
 
 const styles = StyleSheet.create({
-   container: { flex: 1},
-  innerContainer: { flex: 1, position: 'relative', paddingTop: 20   },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal:10, paddingBottom: 20 },
-
+  container: { flex: 1 },
+  innerContainer: { flex: 1, position: 'relative', paddingTop: 20 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingBottom: 20 },
   backgroundGradient: {
     position: 'absolute',
     left: 0,
@@ -381,10 +384,9 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingVertical: 0,
   },
-    backButton: { width: 44, height: 44 },
+  backButton: { width: 44, height: 44 },
   backButtonCircle: { width: 44, lineHeight: 44, borderRadius: 22, backgroundColor: '#10b981', height: 44, alignItems: 'center', justifyContent: 'center' },
   backArrow: { color: '#fff', fontSize: 30, fontWeight: '700', marginTop: -10 },
-
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -3,6 +3,15 @@ import { NetworkFinding } from '@/types/scancentretypes';
 import { Platform } from 'react-native';
 import { NetworkInfo } from 'react-native-network-info';
 
+// NOTE: Current implementation uses HTTP-based port detection (fetch) which only works for HTTP(S) services.
+// For proper TCP port scanning that detects non-HTTP services (SSH, FTP, RDP, etc.), native TCP socket support
+// is required. However, react-native-tcp-socket is not compatible with Expo's managed workflow.
+// To implement proper TCP port scanning, this app would need to:
+// 1. Use expo-dev-client and eject from managed workflow, or
+// 2. Use a custom native module, or
+// 3. Implement server-side port scanning via API calls.
+// As a limitation, this implementation will falsely mark non-HTTP ports as closed.
+
 export interface NetworkScanConfig {
   timeoutMs?: number;
   concurrentScans?: number;
@@ -247,18 +256,18 @@ export class NetworkScanner {
       const reason = this.getThreatReason(openPorts, threatLevel);
 
       return {
-        id: ip,
-        name: reachabilityResult.hostname || `Device-${hostNum}`,
-        ip,
-        hostname: reachabilityResult.hostname || `device-${hostNum}.local`,
-        type: 'network',
-        path: ip,
-        timestamp: Date.now(),
-        threatLevel,
-        reason,
-        ports: openPorts,
-        latencyMs: reachabilityResult.latency,
-      };
+         id: ip,
+        name: reachabilityResult.serverSoftware || `Device-${hostNum}`,
+         ipAddress: ip,
+        hostname: `device-${hostNum}.local`,
+         type: 'network',
+         path: ip,
+         timestamp: Date.now(),
+         threatLevel,
+         reason,
+         ports: openPorts,
+         latencyMs: reachabilityResult.latency,
+       };
     } catch {
       return null;
     }
@@ -269,7 +278,7 @@ export class NetworkScanner {
    */
   private async quickCheckReachability(
     ip: string
-  ): Promise<{ reachable: boolean; latency: number; hostname?: string }> {
+  ): Promise<{ reachable: boolean; latency: number; serverSoftware?: string }> {
     const startTime = Date.now();
     
     // Try most common ports first
@@ -295,9 +304,8 @@ export class NetworkScanner {
         clearTimeout(timeoutId);
         
         const latency = Date.now() - startTime;
-        const hostname = response.headers.get('server') || undefined;
-        
-        return { reachable: true, latency, hostname };
+        const serverSoftware = response.headers.get('server') || undefined;
+        return { reachable: true, latency, serverSoftware };
       } catch {
         // Try next
       }
@@ -330,6 +338,9 @@ export class NetworkScanner {
 
   /**
    * Quick port check with minimal timeout
+   * NOTE: This implementation uses HTTP-based detection which only works for HTTP(S) services.
+   * Non-HTTP services (SSH, FTP, RDP, SMB, etc.) will be incorrectly marked as closed.
+   * For proper TCP port scanning, native socket support is required (see note at top of file).
    */
   private async quickCheckPort(ip: string, port: number): Promise<boolean> {
     try {

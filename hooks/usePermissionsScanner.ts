@@ -59,7 +59,7 @@ export function usePermissionsScanner() {
       });
 
       setApps(appsWithPermissions);
-      setRiskyApps(appsWithPermissions.filter(app => app.riskLevel === 'high'));
+      setRiskyApps(appsWithPermissions.filter(app => app.riskLevel === 'high' || app.riskLevel === 'medium'));
     } catch (error) {
       console.error('[PERMISSION_SCAN_ERROR]', error);
       setError(error instanceof Error ? error : new Error(String(error)));

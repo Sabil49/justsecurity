@@ -7,6 +7,9 @@ if (!API_BASE_URL) {
   throw new Error('API Base URL is not defined');
 }
 
+// Shared refresh promise to prevent concurrent refresh attempts
+let refreshPromise: Promise<string> | null = null;
+
 // ============================================================================
 // Event Emitter
 // ============================================================================
@@ -168,33 +171,52 @@ function getAxiosInstance(): AxiosInstance {
      }
      
      originalRequest._retry = true;
- 
-      try {
-        // Try to refresh token
-        const refreshToken = await getRefreshToken();
-        
-        if (refreshToken) {
-          const response = await axios.post<{ token: string }>(
-            `${API_BASE_URL}/auth/refresh`,
-            { refreshToken }
-          );
 
-          const { token } = response.data;
-          await setAuthToken(token);
+     if (refreshPromise) {
+       // Wait for ongoing refresh
+       try {
+         const token = await refreshPromise;
+         if (!originalRequest.headers) {
+           originalRequest.headers = {};
+         }
+         originalRequest.headers.Authorization = `Bearer ${token}`;
+         return instance(originalRequest);
+       } catch {
+         // Refresh failed, reject the original error
+         return Promise.reject(error);
+       }
+     } else {
+       // Start new refresh
+       refreshPromise = (async () => {
+         const refreshToken = await getRefreshToken();
+         if (!refreshToken) {
+           throw new Error('No refresh token');
+         }
+         const response = await axios.post<{ token: string }>(
+           `${API_BASE_URL}/auth/refresh`,
+           { refreshToken }
+         );
+         const { token } = response.data;
+         await setAuthToken(token);
+         return token;
+       })();
 
-          if (!originalRequest.headers) {
-            originalRequest.headers = {};
-          }
-          originalRequest.headers.Authorization = `Bearer ${token}`;
-          
-          return instance(originalRequest);
-        }
-      } catch (refreshError) {
-        // Refresh failed, clear storage and emit logout event
-        await clearAuthTokens();
-        emitEvent('logout');
-      }
-      return Promise.reject(error);
+       try {
+         const token = await refreshPromise;
+         if (!originalRequest.headers) {
+           originalRequest.headers = {};
+         }
+         originalRequest.headers.Authorization = `Bearer ${token}`;
+         return instance(originalRequest);
+       } catch {
+         // Refresh failed, clear tokens and emit logout
+         await clearAuthTokens();
+         emitEvent('logout');
+         return Promise.reject(error);
+       } finally {
+         refreshPromise = null;
+       }
+     }
     }
   );
   

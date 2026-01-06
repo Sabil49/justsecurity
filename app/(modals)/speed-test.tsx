@@ -33,7 +33,7 @@ export default function SpeedTestScreen() {
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   const pulseAnimationRef = useRef<Animated.CompositeAnimation | null>(null);
-  const initTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const initTimeoutRef = useRef<number | null>(null);
 
    useEffect(() => {
      initializeTest();
@@ -85,7 +85,7 @@ export default function SpeedTestScreen() {
 
       setNetworkName(networkInfo.ssid || networkInfo.type || 'Network');
       
-      setTimeout(() => {
+      initTimeoutRef.current = setTimeout(() => {
         handleStartTest();
       }, 1000);
     } catch (error) {
@@ -178,11 +178,11 @@ export default function SpeedTestScreen() {
     }
   };
 
-  const formatSpeed = (speed: number | undefined): string => {
-    if (!speed) return '--';
-    if (speed >= 1000) return `${(speed / 1000).toFixed(1)} Gbps`;
-    if (speed < 1) return `${(speed * 1000).toFixed(0)} Kbps`;
-    return speed.toFixed(1);
+  const formatSpeed = (speed: number | undefined): { value: string; unit: string } => {
+    if (!speed) return { value: '--', unit: '' };
+    if (speed >= 1000) return { value: (speed / 1000).toFixed(1), unit: 'Gbps' };
+    if (speed < 1) return { value: (speed * 1000).toFixed(0), unit: 'Kbps' };
+    return { value: speed.toFixed(1), unit: 'Mbps' };
   };
 
   return (
@@ -264,9 +264,9 @@ export default function SpeedTestScreen() {
                   </View>
                   
                   <Text style={styles.speedValue}>
-                    {formatSpeed(progress.phase === 'download' ? progress.currentSpeed : progress.downloadSpeed)}
+                    {formatSpeed(progress.phase === 'download' ? progress.currentSpeed : progress.downloadSpeed).value}
                   </Text>
-                  <Text style={styles.speedUnit}>Mbps</Text>
+                  <Text style={styles.speedUnit}>{formatSpeed(progress.phase === 'download' ? progress.currentSpeed : progress.downloadSpeed).unit}</Text>
                 </View>
 
                 <View style={styles.speedColumn}>
@@ -290,9 +290,9 @@ export default function SpeedTestScreen() {
                   </View>
                   
                   <Text style={styles.speedValue}>
-                    {formatSpeed(progress.phase === 'upload' ? progress.currentSpeed : progress.uploadSpeed)}
+                    {formatSpeed(progress.phase === 'upload' ? progress.currentSpeed : progress.uploadSpeed).value}
                   </Text>
-                  <Text style={styles.speedUnit}>Mbps</Text>
+                  <Text style={styles.speedUnit}>{formatSpeed(progress.phase === 'upload' ? progress.currentSpeed : progress.uploadSpeed).unit}</Text>
                 </View>
               </View>
 
@@ -335,8 +335,8 @@ export default function SpeedTestScreen() {
                       ))}
                     </View>
                     
-                    <Text style={styles.speedValue}>{result.downloadSpeed.toFixed(1)}</Text>
-                    <Text style={styles.speedUnit}>Mbps</Text>
+                    <Text style={styles.speedValue}>{formatSpeed(result.downloadSpeed).value}</Text>
+                    <Text style={styles.speedUnit}>{formatSpeed(result.downloadSpeed).unit}</Text>
                   </View>
 
                   <View style={styles.speedColumn}>
@@ -351,8 +351,8 @@ export default function SpeedTestScreen() {
                       ))}
                     </View>
                     
-                    <Text style={styles.speedValue}>{result.uploadSpeed.toFixed(1)}</Text>
-                    <Text style={styles.speedUnit}>Mbps</Text>
+                    <Text style={styles.speedValue}>{formatSpeed(result.uploadSpeed).value}</Text>
+                    <Text style={styles.speedUnit}>{formatSpeed(result.uploadSpeed).unit}</Text>
                   </View>
                 </View>
               </View>

@@ -9,12 +9,14 @@ class SubscriptionService {
     android: ["premium_monthly", "premium_yearly"],
   };
 
-  async initialize() {
+  async initialize(): Promise<boolean> {
     try {
       await IAP.initConnection();
       console.log("[IAP] Connection established");
+      return true;
     } catch (error) {
       console.error("[IAP_INIT_ERROR]", error);
+      return false;
     }
   }
 
@@ -79,7 +81,9 @@ class SubscriptionService {
       } catch (finishError) {
         console.error("[FINISH_TRANSACTION_ERROR]", finishError);
         // Log but don't throw - verification succeeded, acknowledge failure is recoverable
-      }      return {
+      }
+
+      return {
         productId,
         transactionId: (purchaseItem as any).transactionId,
         receipt,
@@ -99,6 +103,20 @@ class SubscriptionService {
     } catch (error) {
       console.error("[RESTORE_PURCHASES_ERROR]", error);
       return [];
+    }
+  }
+
+  async verifySubscription(productId: string): Promise<boolean> {
+    try {
+      const purchases = await IAP.getAvailablePurchases();
+      const hasActiveSubscription = purchases.some(purchase => 
+        purchase.productId === productId && 
+        (purchase as any).isActive !== false // Check if active
+      );
+      return hasActiveSubscription;
+    } catch (error) {
+      console.error("[VERIFY_SUBSCRIPTION_ERROR]", error);
+      return false;
     }
   }
 }

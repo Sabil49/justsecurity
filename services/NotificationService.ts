@@ -30,10 +30,13 @@ class NotificationService {
   private readonly MAX_HISTORY = 100;
   private soundObject: Audio.Sound | null = null;
 
-  async initialize(): Promise<void> {
+  async initialize(): Promise<boolean> {
     try {
       // Request permissions
-      await this.requestNotificationPermissions();
+      const permissionsGranted = await this.requestNotificationPermissions();
+      if (!permissionsGranted) {
+        throw new Error('Notification permissions denied - notifications are required');
+      }
 
       // Configure notification handling
       this.configureNotificationHandler();
@@ -42,8 +45,15 @@ class NotificationService {
       this.setupNotificationListeners();
 
       console.log('[NOTIFICATION_SERVICE] Initialized successfully');
+      return true;
     } catch (error) {
       console.error('[NOTIFICATION_SERVICE_INIT_ERROR]', error);
+      // Re-throw critical errors like permissions denied
+      if (error instanceof Error && error.message.includes('permissions denied')) {
+        throw error;
+      }
+      // Return false for other recoverable errors
+      return false;
     }
   }
 
@@ -96,8 +106,10 @@ class NotificationService {
 
         console.log('[NOTIFICATION_RECEIVED]', payload.type);
 
-        // Log notification
-        this.addToHistory(payload);
+        // Log notification unless it's from local send (to avoid duplicates)
+        if (!(payload as any)._fromLocal) {
+          this.addToHistory(payload);
+        }
 
         // Auto-handle certain notification types
         if (payload.type === 'threat') {
@@ -113,9 +125,7 @@ class NotificationService {
           shouldShowAlert: true,
           shouldPlaySound: payload.sound !== false,
           shouldSetBadge: payload.badge !== false,
-          shouldShowBanner: true,
-          shouldShowList: true,
-        };
+        } as Notifications.NotificationBehavior;
       },
     });
   }
@@ -400,21 +410,24 @@ class NotificationService {
   title?: string | null,
   body?: string | null
 ): NotificationPayload {
-  if (data && typeof data === "object") {
-    const d = data as Record<string, any>;
+    const validTypes: NotificationPayload["type"][] = ['threat', 'scan_complete', 'anti_theft', 'update', 'subscription', 'system'];
+    const validPriorities: NotificationPayload["priority"][] = ['high', 'normal'];
+  
+    if (data && typeof data === "object") {
+      const d = data as Record<string, any>;
 
-    return {
-      type: (d.type as NotificationPayload["type"]) ?? "system",
-      title: String(d.title ?? title ?? ""),
-      body: String(d.body ?? body ?? ""),
-      data: d.data ?? d,
-      priority: (d.priority as NotificationPayload["priority"]) ?? "normal",
-      sound: d.sound !== undefined ? Boolean(d.sound) : true,
+      return {
+        type: validTypes.includes(d.type) ? (d.type as NotificationPayload["type"]) : "system",
+        title: String(d.title ?? title ?? ""),
+        body: String(d.body ?? body ?? ""),
+        data: d.data ?? d,
+        priority: validPriorities.includes(d.priority) ? (d.priority as NotificationPayload["priority"]) : "normal",
+        sound: d.sound !== undefined ? Boolean(d.sound) : true,
 
-      // ✅ DEFAULT TO TRUE (opt-out model)
-      badge: d.badge !== undefined ? Boolean(d.badge) : true,
-    };
-  }
+        // ✅ DEFAULT TO TRUE (opt-out model)
+        badge: d.badge !== undefined ? Boolean(d.badge) : true,
+      };
+    }
 
   // Fallback when data is not an object
   return {
@@ -462,6 +475,10 @@ class NotificationService {
    */
 
   private async sendNotification(payload: NotificationPayload): Promise<void> {
+    if (!await this.areNotificationsEnabled()) {
+      return;
+    }
+
     try {
       const deviceId = await storage.getDeviceId();
       
@@ -471,22 +488,25 @@ class NotificationService {
         return;
       }
 
-      // Log locally first
-      this.addToHistory(payload);
-
       // Send to backend to store in database
       await apiPost('/notifications/log', {
         deviceId,
         payload,
       });
 
+      // Log locally after successful backend send
+      this.addToHistory(payload);
+
       console.log('[NOTIFICATION_SENT]', payload.type);
     } catch (error) {
       console.error('[SEND_NOTIFICATION_ERROR]', error);
-      // Still send local notification if backend fails
+      // Send local notification without adding to history again
+      (payload as any)._fromLocal = true;
       await this.sendLocalNotification(payload);
     }
-  }  private async playSound(type: 'threat' | 'ring' | 'alert'): Promise<void> {
+  }
+
+private async playSound(type: 'threat' | 'ring' | 'alert'): Promise<void> {
     try {
       // Stop any currently playing sound
       if (this.soundObject) {

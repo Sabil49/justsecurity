@@ -59,14 +59,23 @@ export default function PoliciesScreen() {
   const handleSaveEdit = async () => {
     if (!editUrl.trim() || !editingItem) return;
 
+    // Skip if URL hasn't changed
+    if (editUrl.trim() === editingItem.domain) {
+      setShowEditModal(false);
+      setEditingItem(null);
+      setEditUrl('');
+      return;
+    }
+
     try {
+      // Remove old domain first to avoid duplicates
+      await removeDomain(editingItem.domain);
+      
       if (editingItem.type === 'allow') {
         await addToAllowlist(editUrl);
       } else {
         await addToBlocklist(editUrl);
       }
-      
-      await removeDomain(editingItem.domain);
       
       setShowEditModal(false);
       setEditingItem(null);
@@ -76,7 +85,6 @@ export default function PoliciesScreen() {
       Alert.alert('Error', 'Failed to update website');
     }
   };
-
   const handleRemove = (item: PolicyItem) => {
     Alert.alert(
       'Remove Website',
@@ -110,12 +118,14 @@ export default function PoliciesScreen() {
           text: 'Move',
           onPress: async () => {
             try {
+              // Remove from source first to avoid duplicates
+              await removeDomain(item.domain);
+              
               if (targetList === 'allow') {
                 await addToAllowlist(item.domain);
               } else {
                 await addToBlocklist(item.domain);
               }
-              await removeDomain(item.domain);
               Alert.alert('Success', 'Website moved successfully');
             } catch (error) {
               Alert.alert('Error', 'Failed to move website');
@@ -125,7 +135,6 @@ export default function PoliciesScreen() {
       ]
     );
   };
-
   const renderItem = ({ item }: { item: PolicyItem }) => {
     const date = new Date(item.addedAt).toLocaleDateString();
 

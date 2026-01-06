@@ -10,6 +10,9 @@ import { storage } from "../utils/storage";
 
 const { PackageManagerModule } = NativeModules;
 
+if (!PackageManagerModule) {
+  throw new Error('PackageManagerModule is not available. Ensure the native module is properly linked.');
+}
 export interface NativeAppInfo {
   appName: string;
   packageName: string;

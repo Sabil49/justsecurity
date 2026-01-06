@@ -105,11 +105,9 @@ export default function DeepScanScreen() {
  const handleBack = () => {
     if (isScanning || isPaused) {
       cancelScan();
-      router.back();
     }
     router.back();
   };
-
   const threatCount = findings.filter(f => f.threatLevel === 'threat').length;
   const suspiciousCount = findings.filter(f => f.threatLevel === 'suspicious').length;
   const scanComplete = !isScanning && !isPaused && progress === 100;

@@ -1,7 +1,7 @@
 // hooks/useSubscription.ts
 import { apiGet } from "@/services/api";
 import { storage } from "@/utils/storage";
-import { useEffect, useState,useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface Subscription {
   id: string;
@@ -42,8 +42,7 @@ export function useSubscription() {
 
   useEffect(() => {
     loadSubscription();
-  }, []);
-
+  }, [loadSubscription]);
   const isPremium =
     subscription?.tier === "premium" && subscription?.status === "active";
 

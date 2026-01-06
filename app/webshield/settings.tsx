@@ -8,15 +8,18 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 const SETTINGS_KEY = '@webshield_settings';
 
+const DEFAULT_SETTINGS = {
+  enabled: true,
+  scanOnNavigation: true,
+  blockMalicious: true,
+  warnSuspicious: true,
+  scanHttpOnly: true,
+};
+
 export default function SettingsScreen() {
   const router = useRouter();
-  const [settings, setSettings] = useState({
-    enabled: true,
-    scanOnNavigation: true,
-    blockMalicious: true,
-    warnSuspicious: true,
-    scanHttpOnly: true,
-  });
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
   const updateSetting = (key: string, value: boolean) => {
     setSettings(prev => ({ ...prev, [key]: value }));
@@ -75,13 +78,7 @@ export default function SettingsScreen() {
           text: 'Reset',
           style: 'destructive',
           onPress: () => {
-            setSettings({
-              enabled: true,
-              scanOnNavigation: true,
-              blockMalicious: true,
-              warnSuspicious: true,
-              scanHttpOnly: true,
-            });
+            setSettings(DEFAULT_SETTINGS);
             Alert.alert('Success', 'Settings have been reset to defaults');
           },
         },
@@ -89,17 +86,34 @@ export default function SettingsScreen() {
     );
   };
 
-  useEffect(() => {
-    AsyncStorage.getItem(SETTINGS_KEY).then((value) => {
-      if (value) {
-        setSettings(JSON.parse(value));
-      }
-    });
-  }, []);
+   
 
-  useEffect(() => {
-    AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  }, [settings]);
+   useEffect(() => {
+     AsyncStorage.getItem(SETTINGS_KEY)
+       .then((value) => {
+         if (value) {
+           try {
+             setSettings(JSON.parse(value));
+           } catch (error) {
+             console.error('Failed to parse settings:', error);
+           }
+         }
+        setIsInitialLoad(false);
+       })
+       .catch((error) => {
+         console.error('Failed to load settings:', error);
+        setIsInitialLoad(false);
+       });
+   }, []);
+
+   useEffect(() => {
+    if (isInitialLoad) return;
+    
+    AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+      .catch((error) => {
+        console.error('Failed to save settings:', error);
+      });
+   }, [settings]);
 
   const viewLogs = () => {
     Alert.alert('Coming Soon', 'Activity logs feature will be available in a future update.');
@@ -240,7 +254,7 @@ const styles = StyleSheet.create({
   },
  
   backButton: { width: 44, height: 44 },
-  backButtonCircle: { width: 44, lineHeight: 44, borderRadius: 22, backgroundColor: '#10b981', height: 44, alignItems: 'center', justifyContent: 'center' },
+  backButtonCircle: { width: 44, borderRadius: 22, backgroundColor: '#10b981', height: 44, alignItems: 'center', justifyContent: 'center' },
   backArrow: { color: '#fff', fontSize: 30, fontWeight: '700', marginTop: -10 },
 
   headerTitle: {

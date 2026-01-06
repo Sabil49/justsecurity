@@ -22,21 +22,21 @@ export default function SuccessScreen({ threatsFixed, spaceFreedMb }: SuccessPro
   const glowAnim = useRef(new Animated.Value(0.3)).current;
 
   useEffect(() => {
-    Animated.spring(scaleAnim, {
+    const springAnim = Animated.spring(scaleAnim, {
       toValue: 1,
       friction: 4,
       tension: 40,
       useNativeDriver: true,
-    }).start();
+    });
 
-    Animated.timing(fadeAnim, {
+    const fadeTimingAnim = Animated.timing(fadeAnim, {
       toValue: 1,
       duration: 600,
       delay: 300,
       useNativeDriver: true,
-    }).start();
+    });
 
-    Animated.loop(
+    const loopAnim = Animated.loop(
       Animated.sequence([
         Animated.timing(glowAnim, {
           toValue: 0.6,
@@ -49,9 +49,18 @@ export default function SuccessScreen({ threatsFixed, spaceFreedMb }: SuccessPro
           useNativeDriver: true,
         }),
       ])
-    ).start();
-  }, []);
+    );
 
+    springAnim.start();
+    fadeTimingAnim.start();
+    loopAnim.start();
+
+    return () => {
+      springAnim.stop();
+      fadeTimingAnim.stop();
+      loopAnim.stop();
+    };
+  }, []);
   return (
     <View style={styles.container}>
       <LinearGradient colors={['#1e293b', '#0f172a']} style={styles.backgroundGradient} />

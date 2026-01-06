@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "main": "expo-router/entry",
     "scheme": "justsecurity",
-    "icon": "./assets/images/app-icon.png",
+    "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/images/splash-icon.png",
@@ -15,7 +15,7 @@
       "backgroundColor": "#0f172a"
     },
     "updates": {
-      "fallbackToCacheTimeout": 0,
+       "fallbackToCacheTimeout": 5000,
       "url": "https://u.expo.dev/eb8c4287-50bb-4548-a3c7-c251c1c4c742"
     },
     "assetBundlePatterns": [
@@ -41,19 +41,17 @@
       "versionCode": 1,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#0f172a"
       },
       "permissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.MANAGE_EXTERNAL_STORAGE",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.WAKE_LOCK",
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.INTERNET",
-        "android.permission.REQUEST_INSTALL_PACKAGES",
         "android.permission.QUERY_ALL_PACKAGES"
       ],
       "blockedPermissions": [
@@ -117,7 +115,11 @@
             "./assets/sounds/threat-alert.wav"
           ]
         }
-      ]
+      ],
+      "expo-audio",
+      "expo-background-task",
+      "expo-video",
+      "sentry-expo"
     ],
     "extra": {
       "router": {

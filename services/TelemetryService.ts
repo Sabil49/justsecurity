@@ -112,6 +112,12 @@ class TelemetryService {
   async destroy(): Promise<void> {
     this.isDestroyed = true;
 
+    // Clear the flush timer to prevent further automatic flushes
+    if (this.flushTimer) {
+      clearInterval(this.flushTimer);
+      this.flushTimer = null;
+    }
+
     // Wait for any in-progress flush to finish
     if (this.flushPromise) {
       await this.flushPromise;
@@ -124,13 +130,12 @@ class TelemetryService {
   // --------------------------------------------------
   // Queue events safely
   // --------------------------------------------------
-  enqueue(event: any): void {
+  private enqueue(event: TelemetryEvent): void {
     if (this.isDestroyed) {
       return;
     }
     this.eventQueue.push(event);
   }
-
   // --------------------------------------------------
   // Redact PII from data
   // Note: deviceId in event data is redacted, but the

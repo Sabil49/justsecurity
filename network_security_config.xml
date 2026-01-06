@@ -3,10 +3,7 @@
     <!-- Enforce HTTPS by default -->
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
-            <!-- Trust system certificate authorities -->
             <certificates src="system" />
-            <!-- Trust user-installed certificate authorities (for debugging) -->
-            <certificates src="user" />
         </trust-anchors>
     </base-config>
     

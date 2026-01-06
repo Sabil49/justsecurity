@@ -66,8 +66,8 @@ export default function HackAlertsScreen() {
     try {
       setAdding(true);
       const added = await breachMonitoringService.addEmailToMonitoring(newEmail);
-      setMonitoredEmails(prev => [...prev, added]);      setNewEmail('');
-      setShowAddModal(false);
+      setMonitoredEmails(prev => [...prev, added]);
+      setNewEmail('');      setShowAddModal(false);
       
       if (added.status === 'compromised') {
         Alert.alert(
@@ -98,11 +98,11 @@ export default function HackAlertsScreen() {
 
   const handleRemoveEmail = (emailId: string) => {
     const email = monitoredEmails.find(e => e.id === emailId);
+    if (!email) return;
     Alert.alert(
       'Remove Email',
-      `Stop monitoring ${email?.email}?`,
-      [
-        {
+      `Stop monitoring ${email.email}?`,
+      [        {
           text: 'Remove',
           style: 'destructive',
           onPress: async () => {

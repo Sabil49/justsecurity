@@ -25,8 +25,8 @@ export const DomainListItem: React.FC<DomainListItemProps> = ({ item, onRemove }
     );
   };
 
-  const date = new Date(item.addedAt).toLocaleDateString();
-  const isBlock = item.type === 'block';
+  const dateObj = new Date(item.addedAt);
+  const date = isNaN(dateObj.getTime()) ? 'Unknown' : dateObj.toLocaleDateString();  const isBlock = item.type === 'block';
 
   return (
     <View style={styles.container}>
@@ -40,15 +40,21 @@ export const DomainListItem: React.FC<DomainListItemProps> = ({ item, onRemove }
           <Text style={styles.date}>Added {date}</Text>
         </View>
       </View>
-      <TouchableOpacity style={styles.removeButton} onPress={handleRemove} activeOpacity={0.8}>
+      <TouchableOpacity 
+        style={styles.removeButton} 
+        onPress={handleRemove} 
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={`Remove ${item.domain} from ${item.type} list`}
+        accessibilityHint="Double tap to remove this domain"
+      >
         <LinearGradient
           colors={['#dc2626', '#991b1b']}
           style={styles.removeButtonGradient}
         >
           <Text style={styles.removeText}>Remove</Text>
         </LinearGradient>
-      </TouchableOpacity>
-    </View>
+      </TouchableOpacity>    </View>
   );
 };
 

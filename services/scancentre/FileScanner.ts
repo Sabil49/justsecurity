@@ -18,6 +18,7 @@ export interface FileNode {
 export class FileScanner {
   private scannedCount = 0;
   private totalCount = 0;
+  private isCounting = false;
   private isPaused = false;
 
   private readonly SUSPICIOUS_LOCATIONS = [
@@ -126,10 +127,12 @@ export class FileScanner {
 
     const findings: Finding[] = [];
 
+    this.isCounting = true;
     for (const folder of folders) {
-      if (signal?.aborted || this.isPaused) break;
+      if (signal?.aborted) break;
       await this.countFiles(this.resolvePath(folder), signal);
     }
+    this.isCounting = false;
 
     for (const folder of folders) {
       if (signal?.aborted || this.isPaused) break;
@@ -145,13 +148,13 @@ export class FileScanner {
   }
 
   private async countFiles(path: string, signal?: AbortSignal): Promise<void> {
-    if (signal?.aborted || this.isPaused) return;
+    if (signal?.aborted || (this.isPaused && !this.isCounting)) return;
     
     try {
       const items = await readDirectoryAsync(path);
 
       for (const item of items) {
-        if (signal?.aborted || this.isPaused) return;
+        if (signal?.aborted || (this.isPaused && !this.isCounting)) return;
         const itemPath = `${path}/${item}`;
         try {
           const info = await getInfoAsync(itemPath);
@@ -481,7 +484,7 @@ export class FileScanner {
     }
     
     // Check for random base64-style strings
-    if (/^[a-zA-Z0-9+\/]{20,}=*$/i.test(nameWithoutExt)) {
+    if (/^(?=.*[+/=])[a-zA-Z0-9+\/=]{20,}$/i.test(nameWithoutExt)) {
       return true;
     }
     

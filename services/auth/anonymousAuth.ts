@@ -16,7 +16,7 @@ async function getDeviceInfo(): Promise<DeviceInfo> {
   return {
     deviceId,
     deviceName: Device.deviceName || 'Unknown Device',
-    platform: Platform.OS.toUpperCase(),
+    platform: Platform.OS as 'ios' | 'android',
     osVersion: Platform.Version.toString(),
     appVersion: Constants.expoConfig?.version || '1.0.0',
     model: Device.modelName || undefined,
@@ -39,8 +39,7 @@ export async function registerAnonymousUser(): Promise<AnonymousAuthResult> {
 
     if (result.data.success) {
       const { token, refreshToken, userId } = result.data.data;
-      
-      console.log('[Anonymous Auth] Registration successful');      
+      console.log('[Anonymous Auth] Login successful');      console.log('[Anonymous Auth] Registration successful');      
       // Store tokens securely
       await storage.setAuthTokens(token, refreshToken);
       
@@ -74,8 +73,7 @@ export async function loginAnonymousUser(): Promise<AnonymousAuthResult> {
   try {
     const deviceInfo = await getDeviceInfo();
     
-    console.log('[Anonymous Auth] Logging in anonymous user...', deviceInfo.deviceId);
-    
+    console.log('[Anonymous Auth] Logging in anonymous user...');    
     const result = await apiPost('/auth/anonymous-login', {
       deviceInfo,
     });
@@ -91,7 +89,12 @@ export async function loginAnonymousUser(): Promise<AnonymousAuthResult> {
       // Mark as anonymous user
       await storage.setItem('isAnonymous', 'true');
       await storage.setItem('anonymousUserId', userId);
-
+      
+      // Store timestamp if not already present
+      const existingTimestamp = await storage.getItem('anonymousCreatedAt');
+      if (!existingTimestamp) {
+        await storage.setItem('anonymousCreatedAt', Date.now().toString());
+      }
       return {
         success: true,
         token,
@@ -146,7 +149,7 @@ export async function convertAnonymousToRegistered(
       throw new Error('No anonymous user found');
     }
 
-    console.log('[Anonymous Auth] Converting to registered user...', anonymousUserId);
+    console.log('[Anonymous Auth] Converting anonymous user to registered user');
 
     const result = await apiPost('/auth/convert-anonymous', {
       anonymousUserId,
@@ -158,7 +161,7 @@ export async function convertAnonymousToRegistered(
     if (result.data.success) {
       const { token, refreshToken, userId } = result.data.data;
       
-      console.log('[Anonymous Auth] Conversion successful:', userId);
+      console.log('[Anonymous Auth] Conversion complete');
       
       // Update tokens
       await storage.setAuthTokens(token, refreshToken);
@@ -219,10 +222,10 @@ export async function autoLogin(): Promise<AnonymousAuthResult> {
             isAnonymous,
           };
         }
-      } catch {
+      } catch (err) {
+        console.error('[Anonymous Auth] Token verification failed:', err);
         console.log('[Anonymous Auth] Token verification failed, creating new session');
         // Token invalid, continue to create new anonymous user
-        
       }
     }
 
@@ -238,10 +241,10 @@ export async function autoLogin(): Promise<AnonymousAuthResult> {
         const result = await loginAnonymousUser();
         console.log('[Anonymous Auth] Guest login successful');
         return result;
-      } catch {
+      } catch (err) {
+        console.error('[Anonymous Auth] Guest login failed:', err);
         console.log('[Anonymous Auth] Guest login failed, creating new account');
         // If login fails, create new anonymous user
-        
       }
     }
 
@@ -258,14 +261,18 @@ export async function autoLogin(): Promise<AnonymousAuthResult> {
     console.log('[Anonymous Auth] Creating offline guest session...');
     
     const deviceId = await storage.getDeviceId();
-    const offlineToken = await Crypto.digestStringAsync(
-      Crypto.CryptoDigestAlgorithm.SHA256,
-      `${deviceId}_${Date.now()}_${Math.random()}`
-    );
+    
+    // Generate secure random tokens
+    const accessBytes = await Crypto.getRandomBytesAsync(32);
+    const accessToken = btoa(String.fromCharCode(...accessBytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    
+    const refreshBytes = await Crypto.getRandomBytesAsync(32);
+    const refreshToken = btoa(String.fromCharCode(...refreshBytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    
     const offlineUserId = `guest_${deviceId}`;
     
     // Store offline tokens
-    await storage.setAuthTokens(offlineToken, offlineToken);
+    await storage.setAuthTokens(accessToken, refreshToken);
     await storage.setItem('isAnonymous', 'true');
     await storage.setItem('anonymousUserId', offlineUserId);
     await storage.setItem('anonymousCreatedAt', Date.now().toString());
@@ -273,8 +280,8 @@ export async function autoLogin(): Promise<AnonymousAuthResult> {
     return {
       success: false,
       isOffline: true,
-      token: offlineToken,
-      refreshToken: offlineToken,
+      token: accessToken,
+      refreshToken: refreshToken,
       userId: offlineUserId,
       isAnonymous: true,
     };
@@ -297,8 +304,7 @@ export async function saveAnonymousData(key: string, data: any): Promise<void> {
     
     console.log('[Anonymous Auth] Data saved:', storageKey);
   } catch (error) {
-    console.error('[Anonymous Auth] Save data error:', error);
-    throw error;
+    console.log('[Anonymous Auth] Data saved');    throw error;
   }
 }
 
@@ -348,8 +354,7 @@ export async function clearAnonymousData(): Promise<void> {
     
     console.log('[Anonymous Auth] All data cleared for user:', userId);
   } catch (error) {
-    console.error('[Anonymous Auth] Clear data error:', error);
-  }
+    console.log('[Anonymous Auth] All data cleared');  }
 }
 
 /**

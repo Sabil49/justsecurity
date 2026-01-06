@@ -6,13 +6,14 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Product = {
   productId: string;
@@ -42,7 +43,10 @@ export default function PremiumPaywallScreen() {
 
   const loadProducts = async () => {
     try {
-      await subscriptionService.initialize();
+      const initSuccess = await subscriptionService.initialize();
+      if (!initSuccess) {
+        throw new Error('IAP initialization failed');
+      }
       const iapProducts = await subscriptionService.getProducts();
       if (!iapProducts || iapProducts.length === 0) {
         throw new Error("No products available");
@@ -65,17 +69,38 @@ export default function PremiumPaywallScreen() {
     }
   };
 
+  const verifySubscriptionAfterPurchase = async (productId: string): Promise<boolean> => {
+    try {
+      // Wait a moment for IAP to process
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      const isVerified = await subscriptionService.verifySubscription(productId);
+      return isVerified;
+    } catch (error) {
+      console.error('[VERIFY_AFTER_PURCHASE_ERROR]', error);
+      return false;
+    }
+  };
+
   const handlePurchase = async () => {
     if (!selectedProduct) return;
 
     setPurchasing(true);
     try {
       await subscriptionService.purchase(selectedProduct);
-      Alert.alert(
-        'Success!',
-        'Your subscription is now active',
-        [{ text: 'OK', onPress: () => router.push('/(tabs)') }]
-      );
+      
+      // Verify subscription status after purchase
+      const isVerified = await verifySubscriptionAfterPurchase(selectedProduct);
+      
+      if (isVerified) {
+        Alert.alert(
+          'Success!',
+          'Your subscription is now active',
+          [{ text: 'OK', onPress: () => router.push('/(tabs)') }]
+        );
+      } else {
+        Alert.alert('Verification Pending', 'Your purchase is being processed. Please check back in a few minutes or contact support.');
+      }
     } catch (error) {
       console.error('[PURCHASE_ERROR]', error);
       Alert.alert('Purchase Failed', 'Please try again later');
@@ -110,8 +135,7 @@ export default function PremiumPaywallScreen() {
   }
 
   return (
-    <SafeAreaProvider>
-      <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container}>
     <View style={styles.innerContainer}>
       <LinearGradient colors={['#1e293b', '#0f172a']} style={styles.backgroundGradient} />
       
@@ -189,14 +213,27 @@ export default function PremiumPaywallScreen() {
             <Text style={styles.restoreButtonText}>Restore Purchases</Text>
           </TouchableOpacity>
 
-          <Text style={styles.termsText}>
-            By continuing, you agree to our Terms of Service and Privacy Policy
-          </Text>
-        </View>
+          <View style={styles.termsContainer}>
+            <Text style={styles.termsText}>
+              By continuing, you agree to our{' '}
+              <Text 
+                style={styles.termsLink} 
+                onPress={() => Linking.openURL('https://yourapp.com/terms')}
+              >
+                Terms of Service
+              </Text>
+              {' '}and{' '}
+              <Text 
+                style={styles.termsLink}
+                onPress={() => Linking.openURL('https://yourapp.com/privacy')}
+              >
+                Privacy Policy
+              </Text>
+            </Text>
+          </View>        </View>
       </ScrollView>
     </View>
     </SafeAreaView>
-    </SafeAreaProvider>
   );
 }
 
@@ -244,4 +281,6 @@ const styles = StyleSheet.create({
   restoreButton: { paddingVertical: 12, alignItems: 'center' },
   restoreButtonText: { fontSize: 14, color: '#3b82f6', fontWeight: '700' },
   termsText: { fontSize: 11, color: '#475569', textAlign: 'center', marginTop: 20, lineHeight: 16 },
+  termsLink: { textDecorationLine: 'underline', color: '#3b82f6' },
+  termsContainer: { paddingHorizontal: 30, marginTop: 10 },
 });

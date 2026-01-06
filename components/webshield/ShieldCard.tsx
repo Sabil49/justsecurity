@@ -1,5 +1,5 @@
 // components/webshield/ShieldCard.tsx
-import { ScanVerdict, ScanVerdictColors } from '@/types/webshieldtypes';
+import { ScanVerdict } from '@/types/webshieldtypes';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { StyleSheet, Text, View, ViewStyle } from 'react-native';
@@ -35,7 +35,6 @@ export const ShieldCard: React.FC<ShieldCardProps> = ({ verdict, enabled, style 
     <View 
       style={[styles.container, style]}
       accessibilityLabel={`Web Shield: ${getStatusText()}`}
-      accessibilityRole="alert"
     >
       <LinearGradient
         colors={getGradientColors()}

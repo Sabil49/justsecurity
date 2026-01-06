@@ -22,6 +22,7 @@ export default function ScanResultsScreen() {
 
   const [findings, setFindings] = useState<Finding[]>([]);
   const [ignoredIds, setIgnoredIds] = useState<Set<string>>(new Set());
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [loading, setLoading] = useState(true);
   
   const hasLoadedRef = useRef(false);
@@ -37,12 +38,13 @@ export default function ScanResultsScreen() {
 
   const loadScanResults = async () => {
     try {
-      const scanResult = await getScanResult();
-      if (scanResult && scanResult.findings) {
-        setFindings(scanResult.findings);
+      const result = await getScanResult();
+      setScanResult(result);
+      if (result && result.findings) {
+        setFindings(result.findings);
         
-        if (scanResult.ignoredFindings) {
-          setIgnoredIds(new Set(scanResult.ignoredFindings));
+        if (result.ignoredFindings) {
+          setIgnoredIds(new Set(result.ignoredFindings));
         }
       }
     } catch (error) {
@@ -63,44 +65,44 @@ export default function ScanResultsScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
+              if (!scanResult) return;
+
               const newIgnoredIds = new Set(ignoredIds);
               newIgnoredIds.add(findingId);
               setIgnoredIds(newIgnoredIds);
 
-              const scanResult = await getScanResult();
-              if (scanResult) {
-                const updatedIgnoredArray = Array.from(newIgnoredIds);
-                
-                const updatedFindings = scanResult.findings.filter(
-                  (f: Finding) => !newIgnoredIds.has(f.id)
-                );
+              const updatedIgnoredArray = Array.from(newIgnoredIds);
+              
+              const updatedFindings = scanResult.findings.filter(
+                (f: Finding) => !newIgnoredIds.has(f.id)
+              );
 
-                const updatedResult = {
-                  ...scanResult,
-                  findings: updatedFindings,
-                  ignoredFindings: updatedIgnoredArray,
-                  threatsFound: updatedFindings.filter((f: Finding) => f.threatLevel === 'threat').length,
-                  suspiciousFound: updatedFindings.filter((f: Finding) => f.threatLevel === 'suspicious').length,
-                  status: (updatedFindings.length > 0 ? 'issues_found' : 'clean') as ScanResult['status'],
-                };
+              const updatedResult = {
+                ...scanResult,
+                findings: updatedFindings,
+                ignoredFindings: updatedIgnoredArray,
+                threatsFound: updatedFindings.filter((f: Finding) => f.threatLevel === 'threat').length,
+                suspiciousFound: updatedFindings.filter((f: Finding) => f.threatLevel === 'suspicious').length,
+                status: (updatedFindings.length > 0 ? 'issues_found' : 'clean') as ScanResult['status'],
+              };
 
-                await saveScanResult(updatedResult);
-                setFindings(updatedFindings);
-                
-                console.log(`✅ Ignored item: ${findingId}`);
-              }
+              await saveScanResult(updatedResult);
+              setScanResult(updatedResult);
+              setFindings(updatedFindings);
+              
+              console.log(`✅ Ignored item: ${findingId}`);
             } catch (error) {
               console.error('Failed to ignore item:', error);
               Alert.alert('Error', 'Failed to ignore item. Please try again.');
             }
           },
-        },
+        }
       ]
     );
   };
 
   const handleIgnoreAll = async () => {
-    const activeFindings = findings.filter(f => !ignoredIds.has(f.id));
+    const activeFindings = (scanResult?.findings || []).filter(f => !ignoredIds.has(f.id));
     const threats = activeFindings.filter(f => f.threatLevel === 'threat');
     const suspicious = activeFindings.filter(f => f.threatLevel === 'suspicious');
     const allIssues = [...threats, ...suspicious];
@@ -117,38 +119,38 @@ export default function ScanResultsScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
+              if (!scanResult) return;
+
               const allFindingIds = allIssues.map(f => f.id);
               const newIgnoredIds = new Set([...ignoredIds, ...allFindingIds]);
               setIgnoredIds(newIgnoredIds);
 
-              const scanResult = await getScanResult();
-              if (scanResult) {
-                const updatedIgnoredArray = Array.from(newIgnoredIds);
-                
-                const updatedResult = {
-                  ...scanResult,
-                  findings: [],
-                  ignoredFindings: updatedIgnoredArray,
-                  threatsFound: 0,
-                  suspiciousFound: 0,
-                  status: 'clean' as ScanResult['status'],
-                };
+              const updatedIgnoredArray = Array.from(newIgnoredIds);
+              
+              const updatedResult = {
+                ...scanResult,
+                findings: [],
+                ignoredFindings: updatedIgnoredArray,
+                threatsFound: 0,
+                suspiciousFound: 0,
+                status: 'clean' as ScanResult['status'],
+              };
 
-                await saveScanResult(updatedResult);
-                setFindings([]);
-                
-                console.log(`✅ Ignored all ${issueCount} items`);
-                
-                setTimeout(() => {
-                  router.replace('/paywall/premium');
-                }, 500);
-              }
+              await saveScanResult(updatedResult);
+              setScanResult(updatedResult);
+              setFindings([]);
+              
+              console.log(`✅ Ignored all ${issueCount} items`);
+              
+              setTimeout(() => {
+                router.replace('/paywall/premium');
+              }, 500);
             } catch (error) {
               console.error('Failed to ignore all:', error);
               Alert.alert('Error', 'Failed to ignore all items. Please try again.');
             }
           },
-        },
+          }
       ]
     );
   };

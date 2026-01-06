@@ -22,14 +22,13 @@ export function useUrlScanner() {
 
      setScanning(true);
      try {
-      const result = await WebShieldService.scanUrl(url);
-      
-      // Only update state if this scan wasn't aborted
+      const result = await WebShieldService.scanUrl(url, currentController.signal);      // Only update state if this scan wasn't aborted
       if (!currentController.signal.aborted) {
         setLastScan(result);
-      }
-       return result;
-     } finally {
+        return result;
+      } else {
+        throw new Error('Scan aborted');
+      }     } finally {
      if (!currentController.signal.aborted) {
        setScanning(false);
       }

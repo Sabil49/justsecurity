@@ -17,13 +17,17 @@ async function getAppDetails(packageName: string): Promise<NativeAppDetails> {
         throw new Error('packageName must be a non-empty string');
     }
     
-    try {
-        return await AppManagerModule.getAppDetails(packageName);
-    } catch (error) {
-        throw new Error(
-            `Failed to get app details for package "${packageName}": ${error}`
-        );
-    }}
+        try {
+            return await AppManagerModule.getAppDetails(packageName);
+        } catch (error) {
+            const message = `Failed to get app details for package "${packageName}"`;
+            if (error instanceof Error) {
+                error.message = `${message}: ${error.message}`;
+                throw error;
+            }
+            throw new Error(`${message}: ${String(error)}`);
+        }
+    }
 
 export default {
     getAppDetails

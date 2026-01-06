@@ -7,14 +7,13 @@ export class DomainParser {
 
    private static readonly TRUSTED_BRANDS = [
     'google', 'facebook', 'amazon', 'paypal', 'microsoft',
-    'apple', 'netflix', 'instagram', 'twitter', 'linkedin'
+    'apple', 'netflix', 'instagram', 'twitter', 'x', 'linkedin'
   ];
 
   private static readonly LEGITIMATE_DOMAINS = [
     'google.com', 'facebook.com', 'amazon.com', 'paypal.com', 'microsoft.com',
-    'apple.com', 'netflix.com', 'instagram.com', 'twitter.com', 'linkedin.com'
+    'apple.com', 'netflix.com', 'instagram.com', 'twitter.com', 'x.com', 'linkedin.com'
   ];
-
   static parse(url: string): UrlMetadata {
     try {
       const urlObj = new URL(url);
@@ -28,7 +27,8 @@ export class DomainParser {
       return {
         url,
         protocol: urlObj.protocol,
-        domain: hostname,
+        hostname: hostname,
+        domain,
         subdomain,
         tld,
         path: urlObj.pathname,
@@ -40,6 +40,7 @@ export class DomainParser {
       return {
         url,
         protocol: '',
+        hostname: '',
         domain: '',
         subdomain: '',
         tld: '',
@@ -161,30 +162,38 @@ export class DomainParser {
       return true;
     } catch {
       return false;
-    }  }
+    } 
+   }
   static hasSuspiciousTLD(tld: string): boolean {
     return this.SUSPICIOUS_TLDS.includes(tld.toLowerCase());
   }
 
   static checkBrandSimilarity(domain: string): string | null {
-  const normalized = domain.toLowerCase();
-  for (const brand of this.TRUSTED_BRANDS) {
-    // Skip if exact match with allowlist
-    if (this.LEGITIMATE_DOMAINS.includes(normalized)) continue;
-
-    // Extract domain name without TLD
-    const namePart = normalized.split('.').slice(0, -1).join('.');
+   const normalized = domain.toLowerCase();
+   
+   // Skip if exact match with allowlist
+   if (this.LEGITIMATE_DOMAINS.includes(normalized)) {
+     return null;
+   }
+   
+   // Extract second-level domain (e.g., "google" from "www.google.com" or "login.google.com")
+   const parts = normalized.split('.');
+   const namePart = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
     
-    // Use Levenshtein distance
-    const distance = this.calculateLevenshtein(brand, namePart);
-    const similarityThreshold = Math.max(1, Math.floor(brand.length * 0.3)); // ~30% errors allowed
+    for (const brand of this.TRUSTED_BRANDS) {
+   
+      // Use Levenshtein distance
+      const distance = this.calculateLevenshtein(brand, namePart);
+     // Use the longer of the two strings for threshold calculation
+     const maxLength = Math.max(brand.length, namePart.length);
+     const similarityThreshold = Math.max(1, Math.floor(maxLength * 0.3)); // ~30% errors allowed
 
-    if (distance <= similarityThreshold) {
-      return brand; // suspicious domain detected
+      if (distance <= similarityThreshold) {
+        return brand; // suspicious domain detected
+      }
     }
+    return null;
   }
-  return null;
-}
 
 
   static calculateLevenshtein(a: string, b: string): number {

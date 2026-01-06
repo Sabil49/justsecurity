@@ -54,12 +54,18 @@ export default function ScanHistoryScreen() {
         {
           text: 'Clear All',
           style: 'destructive',
-          onPress: clearAll,
+          onPress: async () => {
+            try {
+              await clearAll();
+            } catch (error) {
+              console.error('Failed to clear history:', error);
+              Alert.alert('Error', 'Failed to clear history. Please try again.');
+            }
+          },
         },
       ]
     );
   };
-
   const getScanTypeLabel = (type: string) => {
     switch (type) {
       case 'smart':

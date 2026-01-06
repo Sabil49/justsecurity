@@ -477,12 +477,20 @@ class JunkCleanerService {
    */
   private async scanDirectoryRecursive(
     dir: string,
-    filter: (path: string) => boolean
+    filter: (path: string) => boolean,
+   depth: number = 0,
+   maxDepth: number = 20
   ): Promise<{ totalSize: number; files: JunkFile[] }> {
     let totalSize = 0;
     const files: JunkFile[] = [];
 
     try {
+     // Prevent excessive recursion
+     if (depth > maxDepth) {
+       console.warn(`Max depth ${maxDepth} reached for ${dir}`);
+       return { totalSize, files };
+     }
+
       const info = await getInfoAsync(dir);
       if (!info.exists) return { totalSize, files };
 
@@ -514,7 +522,7 @@ class JunkCleanerService {
         const childPath = `${dir}${dir.endsWith('/') ? '' : '/'}${child}`;
         
         try {
-          const result = await this.scanDirectoryRecursive(childPath, filter);
+          const result = await this.scanDirectoryRecursive(childPath, filter, depth + 1, maxDepth);
           files.push(...result.files);
           totalSize += result.totalSize;
         } catch {

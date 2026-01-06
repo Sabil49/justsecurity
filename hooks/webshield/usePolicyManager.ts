@@ -9,8 +9,7 @@ export function usePolicyManager() {
 
   const loadPolicies = useCallback(async () => {
     setLoading(true);
-    try {
-      const policyList = await PolicyService.getPolicyList();
+   try {      const policyList = await PolicyService.getPolicyList();
       setPolicies(policyList);
     } catch (error) {
       console.error('Failed to load policies:', error);
@@ -24,10 +23,14 @@ export function usePolicyManager() {
   }, [loadPolicies]);
 
   const addToAllowlist = async (url: string) => {
-    await PolicyService.allow(url);
-    await loadPolicies();
+    try {
+      await PolicyService.allow(url);
+      await loadPolicies();
+    } catch (error) {
+      console.error('Failed to add to allowlist:', error);
+      throw error;
+    }
   };
-
   const addToBlocklist = async (url: string) => {
     try {
       await PolicyService.block(url);
@@ -39,7 +42,7 @@ export function usePolicyManager() {
   };
 
   const removeDomain = async (domain: string) => {
-   try {
+    try {
       await PolicyService.remove(domain);
       await loadPolicies();
     } catch (error) {

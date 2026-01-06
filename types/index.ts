@@ -1,6 +1,11 @@
 // types/index.ts
 
 /**
+ * Shared Types
+ */
+export type Platform = 'ios' | 'android';
+
+/**
  * User Types
  */
 export interface User {
@@ -8,9 +13,8 @@ export interface User {
   email: string;
   name?: string;
   authProvider: 'google' | 'apple' | 'email';
-  createdAt: Date;
+  createdAt: string; // ISO 8601 string
 }
-
 export interface AuthToken {
   token: string;
   refreshToken?: string;
@@ -25,7 +29,7 @@ export interface Device {
   userId: string;
   deviceId: string;
   deviceName: string;
-  platform: 'ios' | 'android';
+  platform: Platform;
   osVersion: string;
   appVersion: string;
   isActive: boolean;
@@ -44,7 +48,7 @@ export interface AnonymousAuthResult {
 export interface DeviceInfo {
   deviceId: string;
   deviceName: string;
-  platform: string;
+  platform: Platform;
   osVersion: string;
   appVersion: string;
   model?: string;

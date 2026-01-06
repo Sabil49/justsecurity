@@ -5,14 +5,48 @@ import { PolicyService } from './PolicyService';
 export class WebShieldService {
   private static scanCache: Map<string, ScanResult> = new Map();
   private static readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+  private static readonly MAX_CACHE_SIZE = 1000;
+  private static cleanupInterval: ReturnType<typeof setInterval> | null = null;
+
+  // Start periodic cleanup
+  static {
+    this.cleanupInterval = setInterval(() => {
+      this.evictStaleEntries();
+    }, this.CACHE_DURATION / 2); // Clean every 2.5 minutes
+  }
+
+  private static evictStaleEntries(): void {
+    const now = Date.now();
+    for (const [key, value] of this.scanCache.entries()) {
+      if (now - value.lastAccess >= this.CACHE_DURATION) {
+        this.scanCache.delete(key);
+      }
+    }
+  }
+
+  private static enforceMaxSize(): void {
+    while (this.scanCache.size > this.MAX_CACHE_SIZE) {
+      const firstKey = this.scanCache.keys().next().value;
+      if (firstKey !== undefined) {
+        this.scanCache.delete(firstKey);
+      }
+    }
+  }
 
   static async scanUrl(url: string): Promise<ScanResult> {
     try {
-      const normalizedUrl = url.toLowerCase().trim();
-      
+      const trimmed = url.trim();
+      const urlObj = new URL(trimmed);
+      urlObj.protocol = urlObj.protocol.toLowerCase();
+      urlObj.hostname = urlObj.hostname.toLowerCase();
+      const normalizedUrl = urlObj.toString();      
       // Check cache
       const cached = this.scanCache.get(normalizedUrl);
-      if (cached && Date.now() - cached.timestamp < this.CACHE_DURATION) {
+      if (cached && Date.now() - cached.lastAccess < this.CACHE_DURATION) {
+        // Update lastAccess and move to end for LRU
+        cached.lastAccess = Date.now();
+        this.scanCache.delete(normalizedUrl);
+        this.scanCache.set(normalizedUrl, cached);
         return cached;
       }
 
@@ -25,9 +59,12 @@ export class WebShieldService {
           verdict: 'clean',
           reasons: [],
           timestamp: Date.now(),
+          lastAccess: Date.now(),
           blocked: false,
           confidence: 1.0,
         };
+        this.evictStaleEntries();
+        this.enforceMaxSize();
         this.scanCache.set(normalizedUrl, result);
         return result;
       }
@@ -44,9 +81,12 @@ export class WebShieldService {
             severity: 'high',
           }],
           timestamp: Date.now(),
+          lastAccess: Date.now(),
           blocked: true,
           confidence: 1.0,
         };
+        this.evictStaleEntries();
+        this.enforceMaxSize();
         this.scanCache.set(normalizedUrl, result);
         return result;
       }
@@ -59,6 +99,7 @@ export class WebShieldService {
           verdict: 'clean',
           reasons: [],
           timestamp: Date.now(),
+          lastAccess: Date.now(),
           blocked: false,
           confidence: 1.0,
         };
@@ -81,28 +122,33 @@ export class WebShieldService {
         verdict,
         reasons: allReasons,
         timestamp: Date.now(),
+        lastAccess: Date.now(),
         blocked: verdict === 'malicious',
         confidence: this.calculateConfidence(allReasons),
       };
 
+      this.evictStaleEntries();
+      this.enforceMaxSize();
       this.scanCache.set(normalizedUrl, result);
       return result;
-    } catch (error) {
-      console.error('WebShieldService scan error:', error);
-      return {
-        url,
-        domain: '',
-        verdict: 'suspicious',
-        reasons: [{
-          type: PhishingReasonType.SUSPICIOUS_KEYWORDS,
-          message: 'Unable to complete security scan',
-          severity: 'medium',
-        }],
-        timestamp: Date.now(),
-        blocked: false, // Let caller decide, but flag as suspicious
-        confidence: 0,
-      };
-    }  }
+        } catch (error) {
+          console.error('WebShieldService scan error:', error);
+          return {
+            url,
+            domain: '',
+            verdict: 'suspicious',
+            reasons: [{
+              type: PhishingReasonType.SCAN_ERROR,
+              message: 'Unable to complete security scan',
+              severity: 'medium',
+            }],
+            timestamp: Date.now(),
+            lastAccess: Date.now(),
+            blocked: true, // Fail-safe: block on scan errors
+            confidence: 0,
+          };
+        }
+    }
 
   private static async runLocalChecks(url: string): Promise<{ reasons: PhishingReason[] }> {
     const reasons: PhishingReason[] = [];
@@ -118,7 +164,7 @@ export class WebShieldService {
     }
 
     // Check 2: Homograph attack
-    if (this.hasHomographChars(metadata.domain)) {
+    if (this.hasHomographChars(metadata.hostname)) {
       reasons.push({
         type: PhishingReasonType.HOMOGRAPH,
         message: PhishingReasonMessages[PhishingReasonType.HOMOGRAPH],
@@ -154,7 +200,7 @@ export class WebShieldService {
     }
 
     // Check 6: Brand impersonation
-    const brand = DomainParser.checkBrandSimilarity(metadata.domain);
+    const brand = DomainParser.checkBrandSimilarity(metadata.hostname);
     if (brand) {
       reasons.push({
         type: PhishingReasonType.BRAND_IMPERSONATION,

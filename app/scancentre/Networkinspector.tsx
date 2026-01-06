@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-const isExpoGo = String(Constants.executionEnvironment) === 'expo';
+const isExpoGo = Constants.executionEnvironment === 'storeClient';
 
 interface ScanProgress {
   current: number;
@@ -48,6 +48,7 @@ export default function NetworkInspectorScreen() {
   });
   const [isRealScanning, setIsRealScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [hasScanStarted, setHasScanStarted] = useState(false);
   const [localIpAddress, setLocalIpAddress] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const scanInitialized = useRef(false);
@@ -62,6 +63,7 @@ export default function NetworkInspectorScreen() {
 
   const performRealNetworkScan = useCallback(async () => {
     try {
+      setHasScanStarted(true);
       setIsRealScanning(true);
       setScanError(null);
 
@@ -98,6 +100,7 @@ export default function NetworkInspectorScreen() {
     scanInitialized.current = true;
 
     const initScan = async () => {
+      setHasScanStarted(true);
       if (Platform.OS === 'web' || isExpoGo) {
         startSimulatedScan({ type: 'network' });
       } else {
@@ -113,12 +116,14 @@ export default function NetworkInspectorScreen() {
     setRealScanFindings([]);
     setScanError(null);
     setScanProgress({ current: 0, total: 120, percentage: 0 });
+    setHasScanStarted(true);
     performRealNetworkScan();
   }, [performRealNetworkScan]);
 
   const handleCancel = useCallback(() => {
     networkScanner.cancel();
     setIsRealScanning(false);
+    setHasScanStarted(false);
     if (isScanning) cancelScan();
   }, [isScanning, cancelScan]);
 
@@ -131,8 +136,8 @@ export default function NetworkInspectorScreen() {
   const safeCount = allFindings.filter(f => f.threatLevel === 'safe').length;
   
   const scanComplete = (Platform.OS === 'web' || isExpoGo) 
-    ? (!isScanning && progress === 100)
-    : (!isRealScanning && !scanError);
+    ? (hasScanStarted && !isScanning && progress === 100)
+    : (hasScanStarted && !isRealScanning && !scanError);
 
   const currentScanning = (Platform.OS === 'web' || isExpoGo) 
     ? isScanning 

@@ -3,7 +3,45 @@ import * as Crypto from 'expo-crypto';
 import { storage } from '../utils/storage';
 import { apiGet, apiPost } from './api';
 
-// ---------- TYPES ----------
+// ---------- SANITIZER AND LOGGER ----------
+
+/**
+ * Sanitize error messages and objects to remove PII like email addresses
+ */
+const sanitizeError = (error: any): string => {
+  let message = error instanceof Error ? error.message : String(error);
+  
+  // Redact email addresses
+  const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
+  message = message.replace(emailRegex, '[REDACTED_EMAIL]');
+  
+  // Remove any sensitive fields if error is an object
+  if (typeof error === 'object' && error !== null) {
+    const sanitized = { ...error };
+    delete sanitized.email;
+    delete sanitized.password;
+    delete sanitized.token;
+    message = JSON.stringify(sanitized);
+  }
+  
+  return message;
+};
+
+/**
+ * Structured logger for errors with PII sanitization
+ */
+const logError = (event: string, errorCode: string, error: any) => {
+  const sanitizedMessage = sanitizeError(error);
+  console.error(`[${event}] ${errorCode}: ${sanitizedMessage}`);
+};
+
+/**
+ * Structured logger for warnings with PII sanitization
+ */
+const logWarn = (event: string, errorCode: string, error: any) => {
+  const sanitizedMessage = sanitizeError(error);
+  console.warn(`[${event}] ${errorCode}: ${sanitizedMessage}`);
+};
 
 export interface BreachInfo {
   id: string;
@@ -78,7 +116,7 @@ const isUserAuthenticated = async (): Promise<boolean> => {
     const token = await storage.getIdToken();
     return !!token;
   } catch (error) {
-    console.error('[AUTH_CHECK_ERROR]', error);
+    logError('AUTH_CHECK_ERROR', 'Authentication check failed', error);
     return false;
   }
 };
@@ -101,7 +139,7 @@ export const getUserSubscription = async (): Promise<UserSubscription> => {
       maxMonitoredEmails: 1,
     };
   } catch (error) {
-    console.error('[GET_SUBSCRIPTION_ERROR]', error);
+    logError('GET_SUBSCRIPTION_ERROR', 'Failed to get user subscription', error);
     return {
       type: 'free',
       maxMonitoredEmails: 1,
@@ -118,7 +156,7 @@ export const canAddMoreEmails = async (): Promise<boolean> => {
     const monitored = await getMonitoredEmails();
     return monitored.length < subscription.maxMonitoredEmails;
   } catch (error) {
-    console.error('[CAN_ADD_MORE_EMAILS_ERROR]', error);
+    logError('CAN_ADD_MORE_EMAILS_ERROR', 'Failed to check if more emails can be added', error);
     return false;
   }
 };
@@ -154,7 +192,7 @@ export const checkEmailBreach = async (
 
     return result;
   } catch (error) {
-    console.error('[CHECK_EMAIL_BREACH_ERROR]', error);
+    logError('CHECK_EMAIL_BREACH_ERROR', 'Failed to check email breach', error);
 
     // Try to return cached result if available
     const cached = await getCachedBreachResult(normalizedEmail);
@@ -182,7 +220,7 @@ export const getMonitoredEmails = async (): Promise<MonitoredEmail[]> => {
     }
     return [];
   } catch (error) {
-    console.error('[GET_MONITORED_EMAILS_ERROR]', error);
+    logError('GET_MONITORED_EMAILS_ERROR', 'Failed to get monitored emails', error);
     return [];
   }
 };
@@ -234,7 +272,7 @@ export const addEmailToMonitoring = async (
 
     return monitoredEmail;
   } catch (error: any) {
-    console.error('[ADD_EMAIL_MONITORING_ERROR]', error);
+    logError('ADD_EMAIL_MONITORING_ERROR', 'Failed to add email to monitoring', error);
     throw error;
   }
 };
@@ -251,7 +289,7 @@ export const removeEmailMonitoring = async (emailId: string): Promise<void> => {
       JSON.stringify(updated)
     );
   } catch (error) {
-    console.error('[REMOVE_EMAIL_MONITORING_ERROR]', error);
+    logError('REMOVE_EMAIL_MONITORING_ERROR', 'Failed to remove email monitoring', error);
     throw error;
   }
 };
@@ -288,7 +326,7 @@ export const refreshEmailStatus = async (
 
     return updated;
   } catch (error) {
-    console.error('[REFRESH_EMAIL_STATUS_ERROR]', error);
+    logError('REFRESH_EMAIL_STATUS_ERROR', 'Failed to refresh email status', error);
     return null;
   }
 };
@@ -319,7 +357,7 @@ export const refreshAllEmails = async (): Promise<MonitoredEmail[]> => {
 
     return updated;
   } catch (error) {
-    console.error('[REFRESH_ALL_EMAILS_ERROR]', error);
+    logError('REFRESH_ALL_EMAILS_ERROR', 'Failed to refresh all emails', error);
     throw error;
   }
 };
@@ -370,7 +408,7 @@ export const getBreachDetails = async (
 
     return response.data.breach;
   } catch (error) {
-    console.error('[GET_BREACH_DETAILS_ERROR]', error);
+    logError('GET_BREACH_DETAILS_ERROR', 'Failed to get breach details', error);
     return null;
   }
 };
@@ -385,7 +423,7 @@ const cacheBreachResult = async (
     const cacheKey = `${CACHE_KEY_PREFIX}${email}`;
     await storage.setItem(cacheKey as any, JSON.stringify(result), { ttl: CACHE_DURATION / 1000 });
   } catch (error) {
-    console.error('[CACHE_BREACH_RESULT_ERROR]', error);
+    logError('CACHE_BREACH_RESULT_ERROR', 'Failed to cache breach result', error);
   }
 };
 
@@ -406,7 +444,7 @@ const getCachedBreachResult = async (
 
     return null;
   } catch (error) {
-    console.error('[GET_CACHED_BREACH_RESULT_ERROR]', error);
+    logError('GET_CACHED_BREACH_RESULT_ERROR', 'Failed to get cached breach result', error);
     return null;
   }
 };
@@ -471,7 +509,7 @@ export const checkPasswordStrength = async (
       feedback.push(`Password found in ${pwnedCount.toLocaleString()} breaches!`);
     }
   } catch (error) {
-    console.warn('[PWNED_CHECK_ERROR]', error);
+    logWarn('PWNED_CHECK_ERROR', 'Failed to check if password is pwned', error);
   }
 
   let strength: PasswordStrength['strength'];
@@ -529,7 +567,7 @@ export const checkPasswordPwned = async (
       count: count,
     };
   } catch (error) {
-    console.error('[CHECK_PASSWORD_PWNED_ERROR]', error);
+    logError('CHECK_PASSWORD_PWNED_ERROR', 'Failed to check password pwned status', error);
     return { isPwned: false, count: 0 };
   }
 };

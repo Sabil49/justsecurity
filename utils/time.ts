@@ -19,6 +19,11 @@ export const formatDuration = (ms: number): string => {
 export const formatRelativeTime = (timestamp: number): string => {
   const now = Date.now();
   const diff = now - timestamp;
+
+  if (diff < 0) {
+    return 'Just now';
+  }
+
   const seconds = Math.floor(diff / 1000);
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
@@ -34,7 +39,6 @@ export const formatRelativeTime = (timestamp: number): string => {
     return 'Just now';
   }
 };
-
 /**
  * Format timestamp to date string
  */
@@ -54,11 +58,11 @@ export const formatDate = (timestamp: number): string => {
  */
 export const calculateETA = (scanned: number, total: number, elapsedMs: number): number => {
   if (scanned === 0) return 0;
+  if (scanned >= total) return 0;
   const rate = scanned / elapsedMs;
   const remaining = total - scanned;
   return Math.round(remaining / rate);
 };
-
 /**
  * Moving average calculator for ETA smoothing
  */

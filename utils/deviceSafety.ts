@@ -1,4 +1,5 @@
 // utils/deviceSafety.ts
+import JailMonkey from 'jail-monkey';
 import { Platform } from 'react-native';
 
 export async function checkDeviceSafety(): Promise<{
@@ -7,16 +8,20 @@ export async function checkDeviceSafety(): Promise<{
 }> {
   const warnings: string[] = [];
 
-  if (Platform.OS === 'android') {
-    const isRooted = await checkAndroidRoot();
-    if (isRooted) {
-      warnings.push('Device appears to be rooted');
+  try {
+    if (Platform.OS === 'android') {
+      const isRooted = await checkAndroidRoot();
+      if (isRooted) {
+        warnings.push('Device appears to be rooted');
+      }
+    } else if (Platform.OS === 'ios') {
+      const isJailbroken = await checkIOSJailbreak();
+      if (isJailbroken) {
+        warnings.push('Device appears to be jailbroken');
+      }
     }
-  } else if (Platform.OS === 'ios') {
-    const isJailbroken = await checkIOSJailbreak();
-    if (isJailbroken) {
-      warnings.push('Device appears to be jailbroken');
-    }
+  } catch (error) {
+    warnings.push('Unable to determine device safety status');
   }
 
   return {
@@ -44,13 +49,10 @@ export async function checkDeviceSafety(): Promise<{
 
 
 async function checkIOSJailbreak(): Promise<boolean> {
-  // iOS jailbreak detection
-   const jailbreakIndicators = [
-     '/Applications/Cydia.app',
-     '/Applications/blackra1n.app',
-     '/Applications/FakeCarrier.app',
-   ];
-
-  // This would require native code
-  return false;
+  try {
+    return JailMonkey.isJailBroken();
+  } catch (error) {
+    console.warn('Error checking iOS jailbreak:', error);
+    return true; // Conservative: treat as jailbroken on error
+  }
 }

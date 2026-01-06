@@ -21,14 +21,14 @@ const { width } = Dimensions.get('window');
 export default function DashboardScreen() {
   const router = useRouter();
   const { subscription } = useSubscription();
-   const [lastScan, setLastScan] = useState<Date | null>(null);
+  const [lastScan, setLastScan] = useState<Date | null>(null);
   const [isGuest, setIsGuest] = useState<boolean>(false);
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
   
   useEffect(() => {
     checkGuestStatus();
-  const animations = startAnimations();
+    const animations = startAnimations();
     return () => {
       animations.forEach(anim => anim.stop());
     };
@@ -87,213 +87,193 @@ export default function DashboardScreen() {
 
   return (
     <SafeAreaProvider>
-          <SafeAreaView style={styles.container}>
-    <View style={styles.innerContainer}>
-      {/* Bold Gradient Background */}
-      <LinearGradient
-        colors={['#1e293b', '#0f172a']}
-        style={styles.backgroundGradient}
-      />
-      
-      {/* Pattern Overlay */}
-      <View style={styles.patternOverlay} />
-      
-      <ScrollView 
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Top Bar */}
-        <View style={styles.topBar}>
-          <View style={styles.brandContainer}>
-            <View style={styles.brandIcon}>
-                <Image source={require('../../assets/images/logo.png')} style={styles.logoImage} />
-             
-            </View>
-            <View>
-              <Text style={styles.brandName}>JustSecurity</Text>
-              <Text style={styles.brandTagline}>Total Protection</Text>
-            </View>
-          </View>
-          {!isPremium && (
-            <TouchableOpacity 
-              style={styles.proButton}
-              onPress={() => router.push("/paywall/premium")}
-              activeOpacity={0.8}
-            >
-              <LinearGradient
-                colors={['#f59e0b', '#d97706']}
-                style={styles.proButtonGradient}
-              >
-                <Text style={styles.proButtonText}>GO PRO</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Premium Status */}
-        {isPremium && (
-          <View style={styles.premiumStatus}>
-            <LinearGradient
-              colors={['#fbbf24', '#f59e0b']}
-              style={styles.premiumStatusGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-            >
-              <Text style={styles.premiumStatusIcon}>★</Text>
-              <Text style={styles.premiumStatusText}>PREMIUM MEMBER</Text>
-            </LinearGradient>
-          </View>
-        )}
-
-        {/* Guest Warning */}
-        {/* {isGuest && (
-          <View style={styles.warningBanner}>
-            <View style={styles.warningContent}>
-              <View style={styles.warningIconBox}>
-                <Text style={styles.warningIcon}>⚠</Text>
-              </View>
-              <View style={styles.warningTextBox}>
-                <Text style={styles.warningTitle}>Guest Mode</Text>
-                <Text style={styles.warningDesc}>Sign up to save your data</Text>
-              </View>
-            </View>
-            <TouchableOpacity 
-              style={styles.warningAction}
-              onPress={() => router.push('/(auth)/register?skip=true' as any)}
-            >
-              <Text style={styles.warningActionText}>Sign Up</Text>
-            </TouchableOpacity>
-          </View>
-        )} */}
-
-        {/* Hero Scan Section */}
-        <View style={styles.heroSection}>
-          <View style={styles.statusRow}>
-            <View style={styles.statusBadge}>
-              <View style={styles.statusDotActive} />
-              <Text style={styles.statusBadgeText}>PROTECTED</Text>
-            </View>
-            <Text style={styles.statusTime}>
-              {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-            </Text>
-          </View>
-
-          {/* Big Shield Button */}
-          <TouchableOpacity
-            style={styles.shieldButton}
-            onPress={() => router.push('/scan' as any)}
-            activeOpacity={0.85}
-          >
-            <Animated.View style={[styles.shieldContainer, { transform: [{ scale: scaleAnim }] }]}>
-              <Animated.View style={[styles.shieldGlow, { backgroundColor: glowColor }]} />
-              <LinearGradient
-                colors={['#10b981', '#059669', '#047857']}
-                style={styles.shieldGradient}
-              >
-                <View style={styles.shieldInner}>
-                  <Text style={styles.shieldEmoji}>🛡️</Text>
-                  <Text style={styles.shieldLabel}>SCAN NOW</Text>
-                </View>
-              </LinearGradient>
-            </Animated.View>
-          </TouchableOpacity>
-
-          <Text style={styles.scanDescription}>
-            Full system scan in 30 seconds
-          </Text>
-
-          {lastScan && (
-            <View style={styles.lastScanRow}>
-              <View style={styles.checkmarkCircle}>
-                <Text style={styles.checkmark}>✓</Text>
-              </View>
-              <Text style={styles.lastScanText}>
-                Last scan: {formatLastScan(lastScan)}
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* Tools Section - 2 Column Grid */}
-        <View style={styles.toolsSection}>
-          <Text style={styles.toolsTitle}>SECURITY TOOLS</Text>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.innerContainer}>
+          {/* Bold Gradient Background */}
+          <LinearGradient
+            colors={['#1e293b', '#0f172a']}
+            style={styles.backgroundGradient}
+          />
           
-          <View style={styles.toolsGrid}>
-            <ToolCard
-              icon="🔒"
-              title="Real-Time"
-              subtitle="Protection"
-              color="#3b82f6"
-              onPress={() => router.push("(modals)/hack-alerts" as any)}
-            />
-            <ToolCard
-              icon="🗑️"
-              title="Storage"
-              subtitle="Cleaner"
-              color="#8b5cf6"
-              onPress={() => router.push("(modals)/clean-junk" as any)}
-            />
-            <ToolCard
-              icon="⚡"
-              title="Speed"
-              subtitle="Booster"
-              color="#06b6d4"
-              onPress={() => router.push("(modals)/speed-test" as any)}
-            />
-            <ToolCard
-              icon="🤖"
-              title="Auto"
-              subtitle="Scanner"
-              color="#f59e0b"
-              onPress={() => router.push("(modals)/auto-scan" as any)}
-            />
-          </View>
-        </View>
-
-        {/* Pro Upgrade Banner */}
-        {!isPremium && (
-          <View style={styles.upgradeBanner}>
-            <LinearGradient
-              colors={['#dc2626', '#991b1b']}
-              style={styles.upgradeBannerGradient}
-            >
-              <View style={styles.upgradeContent}>
-                <Text style={styles.upgradeTitle}>Unlock Full Protection</Text>
-                <Text style={styles.upgradeSubtitle}>
-                  Get premium features and 24/7 security
-                </Text>
-
-                <View style={styles.upgradeFeaturesList}>
-                  <UpgradeFeature text="Zero ads" />
-                  <UpgradeFeature text="Real-time threat alerts" />
-                  <UpgradeFeature text="Automated scanning" />
-                  <UpgradeFeature text="Premium support" />
-                  <UpgradeFeature text="Web Shield Protection" />
-                  <UpgradeFeature text="Hack Alerts" />
+          {/* Pattern Overlay */}
+          <View style={styles.patternOverlay} />
+          
+          <ScrollView 
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Top Bar */}
+            <View style={styles.topBar}>
+              <View style={styles.brandContainer}>
+                <View style={styles.brandIcon}>
+                  <Image source={require('../../assets/images/logo.png')} style={styles.logoImage} />
                 </View>
-
-                <TouchableOpacity
-                  style={styles.upgradeButton}
+                <View>
+                  <Text style={styles.brandName}>JustSecurity</Text>
+                  <Text style={styles.brandTagline}>Total Protection</Text>
+                </View>
+              </View>
+              {!isPremium && (
+                <TouchableOpacity 
+                  style={styles.proButton}
                   onPress={() => router.push("/paywall/premium")}
-                  activeOpacity={0.9}
+                  activeOpacity={0.8}
                 >
-                  <Text style={styles.upgradeButtonText}>GET PREMIUM NOW</Text>
-                  <Text style={styles.upgradeButtonIcon}>→</Text>
+                  <LinearGradient
+                    colors={['#f59e0b', '#d97706']}
+                    style={styles.proButtonGradient}
+                  >
+                    <Text style={styles.proButtonText}>GO PRO</Text>
+                  </LinearGradient>
                 </TouchableOpacity>
+              )}
+            </View>
 
-                <Text style={styles.upgradeFooter}>
-                  7-day free trial • No commitment
+            {/* Premium Status */}
+            {isPremium && (
+              <View style={styles.premiumStatus}>
+                <LinearGradient
+                  colors={['#fbbf24', '#f59e0b']}
+                  style={styles.premiumStatusGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                >
+                  <Text style={styles.premiumStatusIcon}>★</Text>
+                  <Text style={styles.premiumStatusText}>PREMIUM MEMBER</Text>
+                </LinearGradient>
+              </View>
+            )}
+
+            {/* Hero Scan Section */}
+            <View style={styles.heroSection}>
+              <View style={styles.statusRow}>
+                <View style={styles.statusBadge}>
+                  <View style={styles.statusDotActive} />
+                  <Text style={styles.statusBadgeText}>PROTECTED</Text>
+                </View>
+                <Text style={styles.statusTime}>
+                  {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                 </Text>
               </View>
-            </LinearGradient>
-          </View>
-        )}
 
-        <View style={{ height: 50 }} />
-      </ScrollView>
-    </View>
-    </SafeAreaView>
+              {/* Big Shield Button */}
+              <TouchableOpacity
+                style={styles.shieldButton}
+                onPress={() => router.push('/scan' as any)}
+                activeOpacity={0.85}
+              >
+                <Animated.View style={[styles.shieldContainer, { transform: [{ scale: scaleAnim }] }]}>
+                  <Animated.View style={[styles.shieldGlow, { backgroundColor: glowColor }]} />
+                  <LinearGradient
+                    colors={['#10b981', '#059669', '#047857']}
+                    style={styles.shieldGradient}
+                  >
+                    <View style={styles.shieldInner}>
+                      <Text style={styles.shieldEmoji}>🛡️</Text>
+                      <Text style={styles.shieldLabel}>SCAN NOW</Text>
+                    </View>
+                  </LinearGradient>
+                </Animated.View>
+              </TouchableOpacity>
+
+              <Text style={styles.scanDescription}>
+                Full system scan in 30 seconds
+              </Text>
+
+              {lastScan && (
+                <View style={styles.lastScanRow}>
+                  <View style={styles.checkmarkCircle}>
+                    <Text style={styles.checkmark}>✓</Text>
+                  </View>
+                  <Text style={styles.lastScanText}>
+                    Last scan: {formatLastScan(lastScan)}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Tools Section - 2 Column Grid */}
+            <View style={styles.toolsSection}>
+              <Text style={styles.toolsTitle}>SECURITY TOOLS</Text>
+              
+              <View style={styles.toolsGrid}>
+                <ToolCard
+                  icon="🔒"
+                  title="Real-Time"
+                  subtitle="Protection"
+                  color="#3b82f6"
+                  isPremium={true}
+                  onPress={() => router.push("(modals)/hack-alerts" as any)}
+                />
+                <ToolCard
+                  icon="🗑️"
+                  title="Storage"
+                  subtitle="Cleaner"
+                  color="#8b5cf6"
+                  onPress={() => router.push("(modals)/clean-junk" as any)}
+                />
+                <ToolCard
+                  icon="⚡"
+                  title="Speed"
+                  subtitle="Booster"
+                  color="#06b6d4"
+                  onPress={() => router.push("(modals)/speed-test" as any)}
+                />
+                <ToolCard
+                  icon="🤖"
+                  title="Auto"
+                  subtitle="Scanner"
+                  color="#f59e0b"
+                  isPremium={true}
+                  onPress={() => router.push("(modals)/auto-scan" as any)}
+                />
+              </View>
+            </View>
+
+            {/* Pro Upgrade Banner */}
+            {!isPremium && (
+              <View style={styles.upgradeBanner}>
+                <LinearGradient
+                  colors={['#dc2626', '#991b1b']}
+                  style={styles.upgradeBannerGradient}
+                >
+                  <View style={styles.upgradeContent}>
+                    <Text style={styles.upgradeTitle}>Unlock Full Protection</Text>
+                    <Text style={styles.upgradeSubtitle}>
+                      Get premium features and 24/7 security
+                    </Text>
+
+                    <View style={styles.upgradeFeaturesList}>
+                      <UpgradeFeature text="Zero ads" />
+                      <UpgradeFeature text="Real-time threat alerts" />
+                      <UpgradeFeature text="Automated scanning" />
+                      <UpgradeFeature text="Premium support" />
+                      <UpgradeFeature text="Web Shield Protection" />
+                      <UpgradeFeature text="Hack Alerts" />
+                    </View>
+
+                    <TouchableOpacity
+                      style={styles.upgradeButton}
+                      onPress={() => router.push("/paywall/premium")}
+                      activeOpacity={0.9}
+                    >
+                      <Text style={styles.upgradeButtonText}>GET PREMIUM NOW</Text>
+                      <Text style={styles.upgradeButtonIcon}>→</Text>
+                    </TouchableOpacity>
+
+                    <Text style={styles.upgradeFooter}>
+                      7-day free trial • No commitment
+                    </Text>
+                  </View>
+                </LinearGradient>
+              </View>
+            )}
+
+            <View style={{ height: 50 }} />
+          </ScrollView>
+        </View>
+      </SafeAreaView>
     </SafeAreaProvider>
   );
 }
@@ -365,9 +345,10 @@ function formatLastScan(date: Date): string {
   const days = Math.floor(hours / 24);
   return `${days} ${days === 1 ? 'day' : 'days'} ago`;
 }
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  innerContainer: { flex: 1, position: 'relative',paddingTop: 20 },
+  innerContainer: { flex: 1, position: 'relative', paddingTop: 20 },
   backgroundGradient: {
     position: 'absolute',
     left: 0,
@@ -375,7 +356,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
   },
-  scrollContent:{},
+  scrollContent: {},
   patternOverlay: {
     position: 'absolute',
     left: 0,
@@ -720,7 +701,7 @@ const styles = StyleSheet.create({
   upgradeSubtitle: {
     fontSize: 14,
     color: 'rgba(255, 255, 255, 0.9)',
-    lineHeight: 10,
+    lineHeight: 20,
   },
   upgradeFeaturesList: {
     gap: 10,
@@ -773,8 +754,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   logoImage: {
-  width: 42,
-  height: 42,
-  resizeMode: 'contain',
-},
+    width: 42,
+    height: 42,
+    resizeMode: 'contain',
+  },
 });

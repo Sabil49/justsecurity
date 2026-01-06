@@ -5,7 +5,7 @@ import { PhishingReason } from '@/types/webshieldtypes';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 export default function BlockedScreen() {
   const router = useRouter();
@@ -39,7 +39,11 @@ export default function BlockedScreen() {
       router.back();
    } catch (error) {
      console.error('Failed to allow once:', error);
-     // Show error toast/alert to user
+       Alert.alert(
+    'Error',
+    'Failed to allow this website. Please try again.',
+    [{ text: 'OK' }]
+  );
    } finally {
      setIsLoading(false);
    }
@@ -53,7 +57,11 @@ export default function BlockedScreen() {
         router.back();
      } catch (error) {
        console.error('Failed to add to allowlist:', error);
-       // Show error toast/alert to user
+        Alert.alert(
+    'Error',
+    'Failed to allow this website. Please try again.',
+    [{ text: 'OK' }]
+  );
      } finally {
        setIsLoading(false);
      }
@@ -128,10 +136,13 @@ export default function BlockedScreen() {
                   style={styles.secondaryButton} 
                   onPress={handleAllowOnce}
                   activeOpacity={0.85}
+                  disabled={isLoading}
                 >
                   <View style={styles.secondaryButtonContent}>
                     <Text style={styles.secondaryButtonIcon}>🔓</Text>
-                    <Text style={styles.secondaryButtonText}>Allow Once</Text>
+                        <Text style={styles.secondaryButtonText}>
+                      {isLoading ? 'Processing...' : 'Allow Once'}
+                    </Text>
                   </View>
                 </TouchableOpacity>
 

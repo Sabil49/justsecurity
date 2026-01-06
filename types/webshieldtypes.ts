@@ -15,6 +15,7 @@ export const ScanVerdictColors: Record<ScanVerdict, string> = {
 export interface UrlMetadata {
   url: string;
   protocol: string;
+  hostname: string;
   domain: string;
   subdomain: string;
   tld: string;
@@ -49,6 +50,7 @@ export enum PhishingReasonType {
   BRAND_IMPERSONATION = 'brand_impersonation',
   HTTP_ONLY = 'http_only',
   EXCESSIVE_SUBDOMAINS = 'excessive_subdomains',
+  SCAN_ERROR = 'scan_error',
   SUSPICIOUS_KEYWORDS = 'suspicious_keywords',
   TYPOSQUATTING = 'typosquatting',
   CLOUD_REPUTATION = 'cloud_reputation',
@@ -70,6 +72,7 @@ export const PhishingReasonMessages: Record<PhishingReasonType, string> = {
   [PhishingReasonType.BRAND_IMPERSONATION]: 'May be impersonating a trusted brand',
   [PhishingReasonType.HTTP_ONLY]: 'Not using secure HTTPS connection',
   [PhishingReasonType.EXCESSIVE_SUBDOMAINS]: 'Too many subdomains detected',
+  [PhishingReasonType.SCAN_ERROR]: 'Error during URL scan',
   [PhishingReasonType.SUSPICIOUS_KEYWORDS]: 'Contains suspicious keywords',
   [PhishingReasonType.TYPOSQUATTING]: 'Similar to a legitimate domain',
   [PhishingReasonType.CLOUD_REPUTATION]: 'Flagged by threat intelligence',
@@ -83,6 +86,7 @@ export interface ScanResult {
   verdict: ScanVerdict;
   reasons: PhishingReason[];
   timestamp: number;
+  lastAccess: number;
   blocked: boolean;
   confidence: number;
 }
