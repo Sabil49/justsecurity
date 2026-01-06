@@ -1,0 +1,139 @@
+{
+  "expo": {
+    "name": "JustSecurity",
+    "slug": "justsecurity",
+    "owner": "sabil",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "main": "expo-router/entry",
+    "scheme": "justsecurity",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/images/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0f172a"
+    },
+    "updates": {
+       "fallbackToCacheTimeout": 5000,
+      "url": "https://u.expo.dev/eb8c4287-50bb-4548-a3c7-c251c1c4c742"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sabil.justsecurity",
+      "buildNumber": "1",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "fetch",
+          "processing"
+        ],
+        "NSPhotoLibraryUsageDescription": "JustSecurity needs access to scan your photos for malicious files and hidden threats.",
+        "NSCameraUsageDescription": "JustSecurity may need camera access to scan QR codes for security verification.",
+        "NSLocalNetworkUsageDescription": "JustSecurity scans your local network for security threats and vulnerable devices.",
+        "NSLocationWhenInUseUsageDescription": "JustSecurity uses your location to detect suspicious network connections and Wi-Fi security risks."
+      }
+    },
+    "android": {
+      "package": "com.sabil.justsecurity",
+      "versionCode": 1,
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#0f172a"
+      },
+      "permissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.WAKE_LOCK",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.INTERNET",
+        "android.permission.QUERY_ALL_PACKAGES"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "allowBackup": false
+    },
+    "web": {
+      "favicon": "./assets/images/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "@react-native-firebase/app",
+      "expo-router",
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0f172a",
+          "dark": {
+            "image": "./assets/images/splash-icon.png",
+            "backgroundColor": "#000000"
+          }
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "googleServicesFile": "./google-services.json",
+            "compileSdkVersion": 34,
+            "targetSdkVersion": 34,
+            "buildToolsVersion": "34.0.0",
+            "minSdkVersion": 24,
+            "usesCleartextTraffic": false,
+            "enableProguardInReleaseBuilds": true
+          },
+          "ios": {
+            "deploymentTarget": "15.1"
+          }
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-background-fetch",
+        {
+          "android": {
+            "foregroundService": true
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#10b981",
+          "sounds": [
+            "./assets/sounds/threat-alert.wav"
+          ]
+        }
+      ],
+      "expo-audio",
+      "expo-background-task",
+      "expo-video",
+      "sentry-expo"
+    ],
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "eb8c4287-50bb-4548-a3c7-c251c1c4c742"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

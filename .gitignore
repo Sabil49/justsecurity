@@ -1,0 +1,116 @@
+# =====================================================
+# Expo / React Native (.gitignore)
+# Source of truth: expo-cli generated patterns
+# =====================================================
+
+# Learn more
+# https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# ---------------------
+# Dependencies
+# ---------------------
+node_modules/
+backend/
+
+# ---------------------
+# Expo
+# ---------------------
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# ---------------------
+# Native build artifacts
+# ---------------------
+/ios
+/android
+.kotlin/
+
+# ---------------------
+# Certificates & secrets
+# ---------------------
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# ---------------------
+# Metro / Debug
+# ---------------------
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# ---------------------
+# macOS
+# ---------------------
+.DS_Store
+
+# ---------------------
+# Visual Studio
+# ---------------------
+.vs/
+
+# ---------------------
+# Environment files
+# ---------------------
+.env
+.env*.local
+.env.sentry-build-plugin
+
+# ---------------------
+# TypeScript
+# ---------------------
+*.tsbuildinfo
+
+# ---------------------
+# App examples / experiments
+# ---------------------
+app-example
+
+# =====================================================
+# @generated expo-cli
+# The following patterns are generated automatically.
+# Do not edit unless you know what you are doing.
+# =====================================================
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# @end expo-cli

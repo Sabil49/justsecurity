@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "1034087016445",
+    "project_id": "justsecurity-8e94e",
+    "storage_bucket": "justsecurity-8e94e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1034087016445:android:ec98e8e8136944f5a81b94",
+        "android_client_info": {
+          "package_name": "com.sabil.justsecurity"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1034087016445-15n1osoeag0jtn41oitcmeccm4bpgns4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sabil.justsecurity",
+            "certificate_hash": "e05cf604dfd0ab293d50da8066485b29b3f8eefe"
+          }
+        },
+        {
+          "client_id": "1034087016445-htmhgd6ks17sirk56g7mgu8c8k6habjp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB0W8K3Ka7v2bkFhciSIJEJEYjL_uyUCW8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1034087016445-htmhgd6ks17sirk56g7mgu8c8k6habjp.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1034087016445-37b5hp5behhli24lsk4eqd50i4l25jtd.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.sabil.justsecurity"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
